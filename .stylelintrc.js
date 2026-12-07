@@ -38,7 +38,7 @@ const packagesRules = [
 /** @type {import('stylelint').Config['overrides']} */
 const devRules = [
     {
-        files: ['dev/**/*.scss', 'dev/**/*.css'],
+        files: ['dev/**/*.{scss,css,ts}'],
         rules: {
             'selector-class-pattern': makeSelectorClassPatternOptions(['dev-'])
         }
@@ -68,7 +68,14 @@ const config = {
         'scss/no-unused-private-members': true,
         'scss/at-mixin-argumentless-call-parentheses': null
     },
-    overrides: [...packagesRules, ...devRules]
+    overrides: [
+        ...packagesRules,
+        ...devRules,
+        {
+            files: ['**/*.ts'],
+            customSyntax: 'stylelint-angular-inline-styles/scss'
+        }
+    ]
 };
 
 module.exports = config;

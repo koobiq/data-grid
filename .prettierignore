@@ -1,5 +1,8 @@
 # Yarn
 .yarn/releases
 
+# Generated Husky hooks
+.husky/_/
+
 # Mock data
 dev/ag-grid-angular/public/security-incidents.json
