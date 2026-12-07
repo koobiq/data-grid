@@ -46,28 +46,28 @@ class TestGridWithApiComponent {
 describe('KbqAgGridLoadingOverlay', () => {
     it('should set loadingOverlayComponent to KbqAgGridLoadingOverlayComponent', async () => {
         const { fixture } = await render(TestGridComponent);
-        const stub = fixture.debugElement.children[0].injector.get(AgGridAngular) as TestAgGridAngularStub;
+        const stub = fixture.debugElement.children[0].injector.get(TestAgGridAngularStub);
 
         expect(stub.loadingOverlayComponent).toBe(KbqAgGridLoadingOverlayComponent);
     });
 
     it('should set grid.loading=true on the grid input before api is ready', async () => {
         const { fixture } = await render(TestGridComponent);
-        const stub = fixture.debugElement.children[0].injector.get(AgGridAngular) as TestAgGridAngularStub;
+        const stub = fixture.debugElement.children[0].injector.get(TestAgGridAngularStub);
 
         expect(stub.loading).toBe(true);
     });
 
     it('should set grid.loading=false when input is false', async () => {
         const { fixture } = await render(TestGridWithApiComponent);
-        const stub = fixture.debugElement.children[0].injector.get(AgGridAngular) as TestAgGridAngularStub;
+        const stub = fixture.debugElement.children[0].injector.get(TestAgGridAngularStub);
 
         expect(stub.loading).toBe(false);
     });
 
     it('should call api.setGridOption when api is available', async () => {
         const { fixture } = await render(TestGridComponent);
-        const stub = fixture.debugElement.children[0].injector.get(AgGridAngular) as TestAgGridAngularStub;
+        const stub = fixture.debugElement.children[0].injector.get(TestAgGridAngularStub);
 
         const setGridOption = jest.fn();
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
@@ -81,7 +81,7 @@ describe('KbqAgGridLoadingOverlay', () => {
 
     it('should react to loading input changes', async () => {
         const { fixture } = await render(TestGridComponent);
-        const stub = fixture.debugElement.children[0].injector.get(AgGridAngular) as TestAgGridAngularStub;
+        const stub = fixture.debugElement.children[0].injector.get(TestAgGridAngularStub);
 
         expect(stub.loading).toBe(true);
 
