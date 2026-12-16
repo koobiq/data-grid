@@ -201,6 +201,23 @@ const renderGrid = async (): Promise<Awaited<ReturnType<typeof render<TestGrid>>
 };
 
 describe('KbqAgGridRowDetail', () => {
+    it('preserves order and widths applied before the detail column is wrapped again', async () => {
+        const { fixture, container } = await render(TestGrid);
+        await waitFor(() => expect(container.querySelector(TOGGLE_SELECTOR)).toBeTruthy());
+        const { api } = fixture.componentInstance.grid();
+        api.setGridOption('columnDefs', [
+            { field: 'name', width: 130 },
+            { field: 'kind', width: 120 }
+        ]);
+        const state = [
+            { colId: 'kind', width: 300 },
+            { colId: 'name', width: 360 }
+        ];
+        api.applyColumnState({ state, applyOrder: true });
+        await fixture.whenStable();
+        expect(api.getColumnState().map(({ colId, width }) => ({ colId, width }))).toEqual(state);
+    });
+
     it('renders an expand toggle in the first column of every expandable row', async () => {
         const { container } = await renderGrid();
 

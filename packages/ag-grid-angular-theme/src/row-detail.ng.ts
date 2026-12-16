@@ -32,7 +32,7 @@ import { Router } from '@angular/router';
 import { AgGridAngular, ICellRendererAngularComp } from 'ag-grid-angular';
 import { ColDef, ColGroupDef, GridApi, ICellRendererParams, IRowNode } from 'ag-grid-community';
 import { merge, Subscription } from 'rxjs';
-import { kbqMapColDefTree } from './col-defs';
+import { kbqMapColDefTree, kbqResolveTreeColumn } from './col-defs';
 import { KbqAgGridStateStore } from './state-store';
 
 /** Class of the element wrapping the detail component below the row's cells. */
@@ -497,10 +497,13 @@ const findColDef = (
 
 /** Whether a `ColDef` already hosts the expand toggle. */
 const isWrappedColDef = (def: ColDef): boolean => def.cellRenderer === KbqAgGridRowDetailCellRenderer;
+const wrappedParams = (def: ColDef): Partial<KbqAgGridRowDetailCellRendererParams> | undefined =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    def.cellRendererParams as Partial<KbqAgGridRowDetailCellRendererParams> | undefined;
+
 /** Restores the renderer a column had before {@link KbqAgGridRowDetail} injected its toggle. */
 const unwrapColDef = (def: ColDef): ColDef => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-    const params = def.cellRendererParams as Partial<KbqAgGridRowDetailCellRendererParams> | undefined;
+    const params = wrappedParams(def);
 
     return { ...def, cellRenderer: params?.kbqInnerRenderer, cellRendererParams: params?.kbqInnerParams };
 };
@@ -1290,16 +1293,25 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         // this directive's own `setGridOption('columnDefs')` call, which re-enters here through
         // `newColumnsLoaded`. A consumer's own `columnDefs` update arrives unwrapped instead and
         // is wrapped again below.
-        if (!target || (wrapped && colDefId(wrapped) === toggleColId)) return;
+        if (!target || (wrapped === target && wrappedParams(target)?.rowDetail === this)) return;
 
+        // The consumer may already have applied state since newColumnsLoaded was queued.
+        // Reinstalling the renderer must not reapply the widths or order from columnDefs.
+        const state = api.isModuleRegistered('ColumnApiModule') ? api.getColumnState() : undefined;
         api.setGridOption(
             'columnDefs',
             kbqMapColDefTree(defs, (def) => {
-                if (colDefId(def) === toggleColId) return this.wrapColDef(def);
+                if (colDefId(def) === toggleColId) {
+                    const tree = api.getGridOption('columnTypes')?.kbqTreeData;
+                    // A copied definition can already be wrapped by a different grid.
+                    const original = isWrappedColDef(def) ? unwrapColDef(def) : def;
+                    return this.wrapColDef(kbqResolveTreeColumn(original, tree));
+                }
 
                 return isWrappedColDef(def) ? unwrapColDef(def) : def;
             })
         );
+        if (state) api.applyColumnState({ state, applyOrder: true });
     }
 
     private resolveToggleColId(api: GridApi): string | null {

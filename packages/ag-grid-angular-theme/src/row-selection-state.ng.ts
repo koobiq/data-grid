@@ -202,7 +202,7 @@ export class KbqAgGridRowSelectionState {
         api.addEventListener('selectionChanged', save);
 
         this.destroyRef.onDestroy(() => {
-            api.removeEventListener('selectionChanged', save);
+            if (!api.isDestroyed()) api.removeEventListener('selectionChanged', save);
         });
     }
 

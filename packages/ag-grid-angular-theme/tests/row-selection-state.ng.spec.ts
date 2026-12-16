@@ -35,6 +35,7 @@ const createApiMock = (
     const listeners = new Map<AgEventType, AnyEventHandler[]>();
 
     const api = {
+        isDestroyed: (): boolean => false,
         addEventListener: jest.fn((eventName: AgEventType, handler: AnyEventHandler) => {
             const eventListeners = listeners.get(eventName) ?? [];
             eventListeners.push(handler);
