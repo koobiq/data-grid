@@ -62,6 +62,11 @@ import { AgGridModule } from 'ag-grid-angular';
 })
 ```
 
+The selection checkbox column defaults to 36px. You can bind `[selectionColumnDef]` to a signal or a `computed()`.
+Each new object replaces your previous settings. Set `width` to override the default. The column respects `minWidth` and `maxWidth`.
+`kbqAgGridRowGroup` and `kbqAgGridInfiniteSelection` keep their checkbox renderers across these changes.
+With row grouping, your `cellRendererSelector` still applies to data rows.
+
 ### Settings menu
 
 `kbqAgGridSettingsMenu` adds a table settings button to the grid header. Nested levels open in place of the list,

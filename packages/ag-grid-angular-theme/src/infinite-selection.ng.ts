@@ -1,5 +1,6 @@
 import { A } from '@angular/cdk/keycodes';
 import {
+    AfterContentChecked,
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
@@ -14,6 +15,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AgGridAngular, IHeaderAngularComp } from 'ag-grid-angular';
 import { IDatasource, IGetRowsParams, IHeaderParams, IRowNode } from 'ag-grid-community';
 import { combineLatest } from 'rxjs';
+import { KbqAgGridSelectionColumn } from './selection-column.ng';
 
 /**
  * Represents inverse selection state: all rows selected with optional exclusions.
@@ -102,11 +104,13 @@ export class KbqAgGridInfiniteSelectionHeaderComponent implements IHeaderAngular
  */
 @Directive({
     standalone: true,
+    providers: [KbqAgGridSelectionColumn],
     selector: 'ag-grid-angular[kbqAgGridInfiniteSelection]',
     exportAs: 'kbqAgGridInfiniteSelection'
 })
-export class KbqAgGridInfiniteSelection {
+export class KbqAgGridInfiniteSelection implements AfterContentChecked {
     private readonly grid = inject(AgGridAngular);
+    private readonly selectionColumn = inject(KbqAgGridSelectionColumn);
     private readonly destroyRef = inject(DestroyRef);
     private readonly _state = signal<KbqAgGridInfiniteSelectionState>({ selectAll: false, excludedIds: [] });
     private applyingSelection = false;
@@ -157,6 +161,11 @@ export class KbqAgGridInfiniteSelection {
             });
     }
 
+    /** Reapply the selection column settings before the browser paints a changed input. */
+    ngAfterContentChecked(): void {
+        this.selectionColumn.syncInput();
+    }
+
     /**
      * Toggles the select-all state.
      * Selects all currently loaded rows and marks all future rows for selection;
@@ -195,9 +204,7 @@ export class KbqAgGridInfiniteSelection {
     }
 
     private configureSelectionColumn(): void {
-        const columnDef = this.grid.api.getGridOption('selectionColumnDef') ?? {};
-        this.grid.api.setGridOption('selectionColumnDef', {
-            ...columnDef,
+        this.selectionColumn.setRenderers({
             headerComponent: KbqAgGridInfiniteSelectionHeaderComponent,
             headerComponentParams: {
                 state: this.state,

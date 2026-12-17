@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
+    AfterContentChecked,
     ChangeDetectionStrategy,
     Component,
     computed,
@@ -39,6 +40,7 @@ import {
     SortDirection
 } from 'ag-grid-community';
 import { kbqMapColDefTree } from './col-defs';
+import { KbqAgGridSelectionColumn } from './selection-column.ng';
 import { KbqAgGridStateStore } from './state-store';
 
 /** A plain input data row — any object with string keys. */
@@ -963,11 +965,13 @@ export const kbqAgGridRowGroupSelectionStateStoreProvider = (
  */
 @Directive({
     standalone: true,
+    providers: [KbqAgGridSelectionColumn],
     selector: 'ag-grid-angular[kbqAgGridRowGroup]',
     exportAs: 'kbqAgGridRowGroup'
 })
-export class KbqAgGridRowGroup {
+export class KbqAgGridRowGroup implements AfterContentChecked {
     private readonly grid = inject(AgGridAngular);
+    private readonly selectionColumn = inject(KbqAgGridSelectionColumn);
     private readonly destroyRef = inject(DestroyRef);
     private readonly api = signal<GridApi | null>(null);
 
@@ -1488,6 +1492,11 @@ export class KbqAgGridRowGroup {
         });
     }
 
+    /** Reapply the selection column settings before the browser paints a changed input. */
+    ngAfterContentChecked(): void {
+        this.selectionColumn.syncInput();
+    }
+
     /** Runs once per grid instance on `gridReady` — sets up group-aware row selection, the
      * shared selection column's group checkbox, group row styling, and (if
      * `kbqAgGridRowGroupCollapsedState` is set) restores previously-collapsed groups before the initial
@@ -1529,13 +1538,7 @@ export class KbqAgGridRowGroup {
         }
         // Render the custom group checkbox in the shared selection column so it lines up
         // with the native row-selection checkboxes instead of sitting inside the group cell.
-        // Merged onto whatever's already there (the consumer's own [selectionColumnDef]
-        // input, and KbqAgGridTheme's default width, set before the grid is created) rather
-        // than replacing it outright, so neither is silently discarded.
-        api.setGridOption('selectionColumnDef', {
-            ...api.getGridOption('selectionColumnDef'),
-            ...this.makeSelectionColumnDef()
-        });
+        this.selectionColumn.setRenderers(this.makeSelectionColumnDef());
         // Group rows are never truly selected via AG Grid's own API (isRowSelectable is
         // false for them), so apply AG's `ag-row-selected` row class ourselves, driven by
         // groupSelectionState, to get the same visual highlight as real selected rows.

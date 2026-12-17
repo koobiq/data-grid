@@ -8,11 +8,8 @@ import { KbqAgGridSkeletonCellRenderer } from './skeleton-cell-renderer.ng';
  * size of the checkbox it stands in for. Wire it up through `cellRendererSelector` in
  * `selectionColumnDef`, and pair it with {@link KbqAgGridSkeletonCellRenderer} on the data columns.
  *
- * The selection column is AG Grid's own, so `selectionColumnDef` is the only way into it, and the
- * theme deliberately leaves that wiring to you. A directive doing it for you would have to merge its
- * renderer into the option after the grid is ready, and AG Grid replaces the option wholesale
- * whenever the Angular input emits a new reference — a `computed()` rebuilding `selectionColumnDef`
- * would drop the renderer and silently bring the real checkbox back.
+ * AG Grid replaces the whole option on each input change. If a `computed()` builds
+ * `selectionColumnDef`, include the selector in every result that should show a skeleton.
  *
  * @example
  * ```typescript
