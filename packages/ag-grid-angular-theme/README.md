@@ -67,6 +67,11 @@ Each new object replaces your previous settings. Set `width` to override the def
 `kbqAgGridRowGroup` and `kbqAgGridInfiniteSelection` keep their checkbox renderers across these changes.
 With row grouping, your `cellRendererSelector` still applies to data rows.
 
+With `kbqAgGridTheme`, users can reorder columns by dragging their headers. Dragging a header outside the grid
+keeps the column visible, even when the [settings menu](#settings-menu) is available. To allow hiding columns
+this way, set `[suppressDragLeaveHidesColumns]="false"` on `<ag-grid-angular>`. The input takes precedence over
+`gridOptions`, which in turn overrides the value set with `provideGlobalGridOptions`.
+
 ### Settings menu
 
 `kbqAgGridSettingsMenu` adds a table settings button to the grid header. Nested levels open in place of the list,

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AgGridAngular } from 'ag-grid-angular';
-import { GridApi } from 'ag-grid-community';
+import { _getGlobalGridOption, GridApi } from 'ag-grid-community';
 import { filter, merge } from 'rxjs';
 import { KbqAgGridSelectionColumn } from './selection-column.ng';
 
@@ -77,9 +77,16 @@ export class KbqAgGridTheme implements OnInit, AfterContentChecked {
         this.observeColumnsOverflow();
     }
 
-    /** Default the checkbox column to 36px before the first layout and on subsequent input changes. */
+    /** Apply the selection column width and column dragging defaults before the first layout. */
     ngOnInit(): void {
         this.selectionColumn.applyDefaultWidth();
+
+        // A grid without column settings offers no way to bring back a column dragged out by accident.
+        // The public getGridOption() cannot distinguish an explicit global false from AG Grid's default.
+        this.grid.suppressDragLeaveHidesColumns ??=
+            this.grid.gridOptions?.suppressDragLeaveHidesColumns ??
+            _getGlobalGridOption('suppressDragLeaveHidesColumns') ??
+            true;
     }
 
     /** Reapply the selection column settings before the browser paints a changed input. */
