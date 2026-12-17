@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, viewChild } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { render, waitFor } from '@testing-library/angular';
 import { AgGridAngular, AgGridModule } from 'ag-grid-angular';
 import {
@@ -7,6 +8,7 @@ import {
     GridApi,
     GridOptions,
     ModuleRegistry,
+    provideGlobalGridOptions,
     RowSelectionOptions,
     SelectionColumnDef
 } from 'ag-grid-community';
@@ -144,6 +146,49 @@ describe('KbqAgGridTheme', () => {
         const { fixture } = await render(TestGrid);
 
         expect(fixture.componentInstance.grid().theme).toBe('legacy');
+    });
+
+    it.each([
+        ['by default', '<ag-grid-angular kbqAgGridTheme />', true],
+        [
+            'with an explicit grid option',
+            '<ag-grid-angular kbqAgGridTheme [gridOptions]="{ suppressDragLeaveHidesColumns: false }" />',
+            false
+        ],
+        [
+            'with an input overriding gridOptions',
+            '<ag-grid-angular kbqAgGridTheme [suppressDragLeaveHidesColumns]="false" [gridOptions]="{ suppressDragLeaveHidesColumns: true }" />',
+            false
+        ]
+    ])('sets suppressDragLeaveHidesColumns %s', async (_scenario, template, expected) => {
+        const { fixture } = await render(template, { imports: [AgGridModule, KbqAgGridTheme] });
+        const grid = fixture.debugElement.query(By.directive(AgGridAngular)).injector.get(AgGridAngular);
+
+        expect(grid.api.getGridOption('suppressDragLeaveHidesColumns')).toBe(expected);
+    });
+
+    describe('with global column drag settings', () => {
+        afterEach(() => {
+            provideGlobalGridOptions({});
+        });
+
+        it('respects suppressDragLeaveHidesColumns set to false globally', async () => {
+            provideGlobalGridOptions({ suppressDragLeaveHidesColumns: false });
+
+            const { fixture } = await render(TestGrid);
+
+            expect(fixture.componentInstance.grid().api.getGridOption('suppressDragLeaveHidesColumns')).toBe(false);
+        });
+
+        it('lets gridOptions override the global setting', async () => {
+            provideGlobalGridOptions({ suppressDragLeaveHidesColumns: true });
+
+            const { fixture } = await render(TestGridSelectionColumnOptions, {
+                componentInputs: { gridOptions: { suppressDragLeaveHidesColumns: false } }
+            });
+
+            expect(fixture.componentInstance.grid().api.getGridOption('suppressDragLeaveHidesColumns')).toBe(false);
+        });
     });
 
     it('should not add ag-theme-koobiq_disable-cell-focus-styles by default', async () => {

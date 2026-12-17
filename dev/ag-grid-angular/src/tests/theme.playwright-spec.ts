@@ -16,6 +16,25 @@ test.describe('KbqAgGridAngularTheme', () => {
         await expect(getScreenshotTarget(page).locator('.ag-root-wrapper')).toHaveCSS('content-visibility', 'visible');
     });
 
+    test('keeps a column visible when its header is dragged outside the grid', async ({ page }) => {
+        await page.goto('/e2e/theme-narrow-columns');
+        await getRow(page, 0).first().waitFor();
+
+        const grid = getScreenshotTarget(page);
+        const header = grid.locator('.ag-header-cell[col-id="title"]');
+        const right = await grid.evaluate((element) => element.getBoundingClientRect().right);
+        const y = await header.evaluate((element) => element.getBoundingClientRect().top + element.clientHeight / 2);
+
+        await header.hover();
+        await page.mouse.down();
+        await page.mouse.move(right + 1, y, { steps: 10 });
+        await expect(page.locator('.ag-dnd-ghost')).toBeVisible();
+        await page.mouse.up();
+
+        await expect(header).toBeVisible();
+        await expect(getCell(page, 0, 'title')).toBeVisible();
+    });
+
     test('places the header border on top of the height of the header rows', async ({ page }) => {
         await page.goto('/e2e/theme');
 

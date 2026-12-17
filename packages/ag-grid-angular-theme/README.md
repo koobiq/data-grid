@@ -62,6 +62,11 @@ import { AgGridModule } from 'ag-grid-angular';
 })
 ```
 
+With `kbqAgGridTheme`, users can reorder columns by dragging their headers. Dragging a header outside the grid
+keeps the column visible, even when the [settings menu](#settings-menu) is available. To allow hiding columns
+this way, set `[suppressDragLeaveHidesColumns]="false"` on `<ag-grid-angular>`. The input takes precedence over
+`gridOptions`, which in turn overrides the value set with `provideGlobalGridOptions`.
+
 ### Settings menu
 
 `kbqAgGridSettingsMenu` adds a table settings button to the grid header. Nested levels open in place of the list,

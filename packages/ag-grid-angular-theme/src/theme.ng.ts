@@ -2,7 +2,7 @@ import { SharedResizeObserver } from '@angular/cdk/observers/private';
 import { booleanAttribute, DestroyRef, Directive, ElementRef, inject, input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AgGridAngular } from 'ag-grid-angular';
-import { GridApi } from 'ag-grid-community';
+import { _getGlobalGridOption, GridApi } from 'ag-grid-community';
 import { filter, merge } from 'rxjs';
 
 /** Default width (px) of AG Grid's auto-generated selection checkbox column, matching the
@@ -65,6 +65,13 @@ export class KbqAgGridTheme implements OnInit {
     /** Applies the defaults that depend on the inputs of the grid, which the constructor is too early to read. */
     ngOnInit(): void {
         this.applyDefaultSelectionColumnWidth();
+
+        // A grid without column settings offers no way to bring back a column dragged out by accident.
+        // The public getGridOption() cannot distinguish an explicit global false from AG Grid's default.
+        this.grid.suppressDragLeaveHidesColumns ??=
+            this.grid.gridOptions?.suppressDragLeaveHidesColumns ??
+            _getGlobalGridOption('suppressDragLeaveHidesColumns') ??
+            true;
     }
 
     /**
