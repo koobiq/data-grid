@@ -73,8 +73,11 @@ test('keeps both tree actions in view when the grid shrinks to its root rows', a
     await expect(page.locator('.ag-row[row-index]')).toHaveCount(3);
     await page.locator('.kbq-settings-menu-trigger').click();
     const expand = page.getByRole('menuitem', { name: 'Expand all' });
+    const collapse = page.getByRole('menuitem', { name: 'Collapse all' });
     await expect(expand).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('menuitem', { name: 'Collapse all' })).toBeInViewport({ ratio: 1 });
+    await expect(collapse).toBeInViewport({ ratio: 1 });
+    await expect(expand.locator('.kbq-chevrons-up-down_16')).toBeVisible();
+    await expect(collapse.locator('.kbq-chevrons-down-up_16')).toBeVisible();
     await expand.click();
     await expect(page.locator('.ag-row[row-index]')).toHaveCount(9);
 });

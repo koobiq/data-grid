@@ -7,6 +7,7 @@ import {
     ClientSideRowModelModule,
     ColDef,
     ColumnApiModule,
+    createGrid,
     EventApiModule,
     GridApi,
     GridOptions,
@@ -377,6 +378,46 @@ describe('KbqAgGridTreeData', () => {
         expect(displayed()).toEqual(['b', 'b1', 'a', 'a2', 'a1', 'deep']);
     });
 
+    it('keeps copied sort and row callbacks independent of a plain grid', async () => {
+        const { fixture, container } = await render(TestTree);
+        const source = fixture.componentInstance;
+        const { api } = source.grid();
+        const toggle = (): HTMLButtonElement | null =>
+            container.querySelector('.ag-row[row-id="b"] .kbq-ag-grid-tree-toggle');
+        await waitFor(() => expect(toggle()).toBeTruthy());
+        const host = document.createElement('div');
+        source.postSort.mockClear();
+        const plain = createGrid<Entry>(
+            host,
+            {
+                theme: 'legacy',
+                columnDefs: [{ field: 'name' }],
+                getRowId: ({ data }) => data.id,
+                rowData: [
+                    { id: 'a', name: 'Folder' },
+                    { id: 'file', name: 'File', parent: 'a' }
+                ],
+                postSortRows: api.getGridOption('postSortRows'),
+                processRowPostCreate: api.getGridOption('processRowPostCreate')
+            },
+            { modules: [AllCommunityModule] }
+        );
+        try {
+            expect(source.postSort).toHaveBeenCalled();
+            expect(plain.getDisplayedRowCount()).toBe(2);
+            const row = host.querySelector('.ag-row[row-id="a"]');
+            expect(row?.getAttribute('data-created')).toBe('true');
+            expect(row?.hasAttribute('aria-level')).toBe(false);
+            expect(row?.hasAttribute('aria-expanded')).toBe(false);
+            fixture.detectChanges();
+            toggle()!.click();
+            expect(api.getDisplayedRowCount()).toBe(3);
+            expect(plain.getDisplayedRowCount()).toBe(2);
+        } finally {
+            plain.destroy();
+        }
+    });
+
     it('does not wrap its own callbacks twice when reapplying options', async () => {
         const { api, tree, displayed, postSort } = await setup();
         api.updateGridOptions({
@@ -644,11 +685,11 @@ describe('KbqAgGridTreeData', () => {
                 cell.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
             };
             expect(api.getGridOption('enableRtl')).toBe(true);
-            await waitFor(() => expect(cell.querySelector('.kbq-chevron-left_16')).toBeTruthy());
+            await waitFor(() => expect(cell.querySelector('.kbq-chevron-left-s_16')).toBeTruthy());
             cell.focus();
             press('ArrowLeft');
             expect(api.getDisplayedRowCount()).toBe(3);
-            await waitFor(() => expect(cell.querySelector('.kbq-chevron-down_16')).toBeTruthy());
+            await waitFor(() => expect(cell.querySelector('.kbq-chevron-down-s_16')).toBeTruthy());
             press('ArrowRight');
             expect(api.getDisplayedRowCount()).toBe(2);
         } finally {

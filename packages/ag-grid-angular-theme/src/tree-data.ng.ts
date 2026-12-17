@@ -37,15 +37,21 @@ type TreeCallback<P> = ((params: P) => void) & { [originalCallback]?: (params: P
 
 // Options read back through getGridOption can be reapplied here or passed to another grid.
 // Keep only the consumer callback across grids and reuse the wrapper for unchanged inputs.
-function composeCallback<P>(after: (params: P) => void): (callback?: TreeCallback<P>) => TreeCallback<P> {
+function composeCallback<P extends { api: GridApi }>(
+    owner: { api?: GridApi },
+    after: (params: P) => void
+): (callback?: TreeCallback<P>) => TreeCallback<P> {
     let current: TreeCallback<P> | undefined = undefined;
     return (callback) => {
         const original = callback && originalCallback in callback ? callback[originalCallback] : callback;
         if (!current || current[originalCallback] !== original) {
             current = Object.assign(
                 (params: P): void => {
+                    // The initial sort runs before Angular assigns grid.api. Bind before the
+                    // consumer callback can copy this wrapper to a grid without the directive.
+                    owner.api ??= params.api;
                     original?.(params);
-                    after(params);
+                    if (params.api === owner.api) after(params);
                 },
                 { [originalCallback]: original }
             );
@@ -96,9 +102,9 @@ const trees = new WeakMap<GridApi, TreeBindings>();
                 <i
                     class="kbq kbq-icon"
                     aria-hidden="true"
-                    [class.kbq-chevron-down_16]="row()?.expanded"
-                    [class.kbq-chevron-left_16]="!row()?.expanded && rtl()"
-                    [class.kbq-chevron-right_16]="!row()?.expanded && !rtl()"
+                    [class.kbq-chevron-down-s_16]="row()?.expanded"
+                    [class.kbq-chevron-left-s_16]="!row()?.expanded && rtl()"
+                    [class.kbq-chevron-right-s_16]="!row()?.expanded && !rtl()"
                 ></i>
             </button>
         }
@@ -179,10 +185,13 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
         toggle: (id) => this.toggle(id),
         handleKey: (params) => this.handleKey(params)
     };
-    private readonly composeSort = composeCallback<PostSortRowsParams<T>>(({ nodes, api }) =>
+    private readonly owner: { api?: GridApi } = {};
+    private readonly composeSort = composeCallback<PostSortRowsParams<T>>(this.owner, ({ nodes, api }) =>
         untracked(() => this.orderRows(nodes, api))
     );
-    private readonly composeRow = composeCallback<ProcessRowParams<T>>((params) => this.registerRow(params));
+    private readonly composeRow = composeCallback<ProcessRowParams<T>>(this.owner, (params) =>
+        this.registerRow(params)
+    );
 
     /** Returns the parent's row id, or null/undefined for a root. */
     readonly getParentId = input.required<(data: T) => string | null | undefined>({ alias: 'kbqAgGridTreeData' });
@@ -223,6 +232,7 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
 
     /** Composes later updates before AG Grid processes them synchronously. */
     ngAfterViewInit(): void {
+        this.owner.api = this.grid.api;
         this.observeOptionWrites(this.grid.api);
     }
 

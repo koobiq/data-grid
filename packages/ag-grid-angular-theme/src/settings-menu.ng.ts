@@ -212,12 +212,14 @@ export class KbqAgGridSettingsMenu implements OnDestroy {
             kbqAgGridSettingsMenuSeparator(),
             {
                 id: 'expand-all',
+                icon: 'kbq-chevrons-up-down_16',
                 label: (_api, labels): string =>
                     labels.expandAllItem ?? KBQ_AG_GRID_SETTINGS_MENU_LABELS_RU.expandAllItem!,
                 action: (): void => tree.expandAll()
             },
             {
                 id: 'collapse-all',
+                icon: 'kbq-chevrons-down-up_16',
                 label: (_api, labels): string =>
                     labels.collapseAllItem ?? KBQ_AG_GRID_SETTINGS_MENU_LABELS_RU.collapseAllItem!,
                 action: (): void => tree.collapseAll()
