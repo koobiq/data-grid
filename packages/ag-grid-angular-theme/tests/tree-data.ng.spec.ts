@@ -721,6 +721,43 @@ describe('KbqAgGridTreeData', () => {
         expect(grid.get(AgGridAngular).api.getDisplayedRowCount()).toBe(4);
     });
 
+    it('passes the row, formatted label and live expansion state to the branch template only', async () => {
+        const { container } = await render(
+            `
+            <ng-template #branch let-file let-label="label" let-expanded="expanded">
+                <strong>{{ file.id }} {{ label }} {{ expanded }}</strong>
+            </ng-template>
+            <ag-grid-angular theme="legacy" [modules]="modules" [kbqAgGridTreeData]="parent"
+                [kbqAgGridTreeDataBranchTemplate]="branch" [gridOptions]="options" />
+            `,
+            {
+                imports: [AgGridModule, KbqAgGridTreeData],
+                componentProperties: {
+                    modules: [AllCommunityModule],
+                    parent: (row: Entry): string | undefined => row.parent,
+                    options: {
+                        rowData: files,
+                        getRowId: ({ data }): string => data.id,
+                        columnDefs: [
+                            {
+                                field: 'name',
+                                type: 'kbqTreeData',
+                                valueFormatter: ({ data }): string => 'Item ' + data?.name
+                            }
+                        ]
+                    } satisfies GridOptions<Entry>
+                }
+            }
+        );
+        const parent = container.querySelector('.ag-row[row-id="b"]')!;
+        await waitFor(() => expect(parent.querySelector('strong')?.textContent).toBe('b Item Z false'));
+        parent.querySelector<HTMLButtonElement>('.kbq-ag-grid-tree-toggle')!.click();
+        await waitFor(() => expect(parent.querySelector('strong')?.textContent).toBe('b Item Z true'));
+        await waitFor(() =>
+            expect(container.querySelector('.ag-row[row-id="b1"] .kbq-ag-grid-tree-value')?.textContent).toBe('Item X')
+        );
+    });
+
     it('keeps both toggles when row detail wraps the hierarchy column', async () => {
         const { container, fixture } = await render(TestDetailTree);
         const parent = (): Element | null => container.querySelector('.ag-row[row-id="a"]');

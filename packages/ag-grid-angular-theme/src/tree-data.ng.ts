@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
     AfterViewInit,
     ChangeDetectionStrategy,
@@ -12,6 +13,7 @@ import {
     OnInit,
     signal,
     SimpleChanges,
+    TemplateRef,
     untracked
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,7 +71,9 @@ type TreeRow = {
 };
 
 type TreeCellParams = ICellRendererParams<unknown, string | number>;
+type BranchContext<T> = { $implicit: T; label: string; expanded: boolean };
 type TreeBindings = {
+    branchTemplate: () => TemplateRef<BranchContext<unknown>> | undefined;
     state: (id: string) => TreeRow | undefined;
     toggle: (id: string) => void;
     handleKey: (params: SuppressKeyboardEventParams) => boolean;
@@ -82,6 +86,7 @@ const trees = new WeakMap<GridApi, TreeBindings>();
 @Component({
     standalone: true,
     selector: 'kbq-ag-grid-tree-cell',
+    imports: [NgTemplateOutlet],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
         class: 'kbq-ag-grid-tree-cell',
@@ -108,11 +113,26 @@ const trees = new WeakMap<GridApi, TreeBindings>();
                 ></i>
             </button>
         }
-        <span class="kbq-ag-grid-tree-value">{{ label() }}</span>
+        @if (branchTemplate(); as template) {
+            <ng-container
+                [ngTemplateOutlet]="template"
+                [ngTemplateOutletContext]="{
+                    $implicit: params()?.data,
+                    label: label(),
+                    expanded: row()?.expanded === true
+                }"
+            />
+        } @else {
+            <span class="kbq-ag-grid-tree-value">{{ label() }}</span>
+        }
     `
 })
 class KbqAgGridTreeCell implements ICellRendererAngularComp {
-    private readonly params = signal<TreeCellParams | undefined>(undefined);
+    protected readonly params = signal<TreeCellParams | undefined>(undefined);
+    protected readonly branchTemplate = computed(() => {
+        const params = this.params();
+        return params && this.row()?.expanded !== undefined ? trees.get(params.api)?.branchTemplate() : undefined;
+    });
     protected readonly rtl = computed(() => this.params()?.api.getGridOption('enableRtl') ?? false);
     protected readonly row = computed(() => {
         const params = this.params();
@@ -181,6 +201,7 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
     private releaseSelection?: () => void;
     private readonly range = inject(KbqAgGridSelectionRange, { optional: true, self: true });
     private readonly bindings: TreeBindings = {
+        branchTemplate: () => this.branchTemplate(),
         state: (id) => this.rows().get(id),
         toggle: (id) => this.toggle(id),
         handleKey: (params) => this.handleKey(params)
@@ -195,6 +216,10 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
 
     /** Returns the parent's row id, or null/undefined for a root. */
     readonly getParentId = input.required<(data: T) => string | null | undefined>({ alias: 'kbqAgGridTreeData' });
+    /** Optional content after the chevron for parent rows. Receives the row, formatted label and expansion state. */
+    readonly branchTemplate = input<TemplateRef<BranchContext<T>> | undefined>(undefined, {
+        alias: 'kbqAgGridTreeDataBranchTemplate'
+    });
 
     constructor() {
         this.grid.gridReady.pipe(takeUntilDestroyed()).subscribe(() => {
@@ -320,6 +345,20 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
     }
 
     private handleKey({ node, event, editing }: SuppressKeyboardEventParams): boolean {
+        // Let Tab enter a branch link and keep Enter on the link separate from the cell toggle.
+        if (!editing && event.target instanceof HTMLElement) {
+            const { target } = event;
+            if (target.closest('a[href]')) {
+                if (event.key === 'Enter') return true;
+                if (event.key === 'Tab' && event.shiftKey) {
+                    event.preventDefault();
+                    target.closest<HTMLElement>('.ag-cell')?.focus();
+                    return true;
+                }
+            } else if (event.key === 'Tab' && !event.shiftKey && target.matches('.ag-cell')) {
+                if (target.querySelector('.kbq-ag-grid-tree-cell a[href]')) return true;
+            }
+        }
         const button = event.target instanceof Element ? event.target.closest('button') : null;
         if (button && !button.classList.contains('kbq-ag-grid-tree-toggle')) return false;
         if (editing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || node.id == null) {

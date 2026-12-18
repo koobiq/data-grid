@@ -35,6 +35,52 @@ test('exposes the hierarchy and operates the focused tree cell without selecting
     await expect(page.locator('.ag-row-selected')).toHaveCount(0);
 });
 
+test('lays out folder links after the chevron and keeps file names plain', async ({ page }) => {
+    const folder = row(page, 'copy').locator('[col-id="name"]');
+    await expect(folder.getByRole('link')).toHaveAccessibleName('ProjectAlpha');
+    await expect(folder.locator('.kbq-folder_16')).toBeVisible();
+    await expect(page.locator('.ag-row-drag')).toHaveCount(0);
+    const cell = await folder.boundingBox();
+    const button = await toggle(page, 'copy').boundingBox();
+    const icon = await folder.locator('.kbq-folder_16').boundingBox();
+    const link = await folder.getByRole('link').boundingBox();
+    expect(button!.x - cell!.x).toBe(4 + 2 * 12);
+    expect(button).toMatchObject({ width: 24, height: 24 });
+    // The icon font applies a fractional rotation to the glyph.
+    expect(icon!.width).toBeCloseTo(16);
+    expect(icon!.height).toBeCloseTo(16);
+    expect(icon!.x - button!.x - button!.width).toBeCloseTo(4);
+    expect(link!.x - icon!.x - icon!.width).toBeCloseTo(8);
+    expect(link!.height).toBe(20);
+    await toggle(page, 'copy').click();
+    await expect(folder.locator('.kbq-folder-open_16')).toBeVisible();
+    await expect(row(page, 'draft').getByRole('link')).toHaveCount(0);
+    await expect(row(page, 'draft').locator('.kbq-ag-grid-tree-value')).toHaveCSS('line-height', '20px');
+});
+
+test('keeps the demo and tree state unchanged when activating placeholder links', async ({ page }) => {
+    const url = page.url();
+    const cell = row(page, 'copy').locator('[col-id="name"]');
+    await cell.focus();
+    await page.keyboard.press('Tab');
+    await expect(cell.getByRole('link')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(cell).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(url);
+    await expect(cell.getByRole('link')).toBeFocused();
+    await expect(toggle(page, 'copy')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.ag-row-selected')).toHaveCount(0);
+    await row(page, 'desktop').getByRole('checkbox').click();
+    await row(page, 'project').getByRole('link').click();
+    await expect(page).toHaveURL(url);
+    await expect(toggle(page, 'project')).toHaveAttribute('aria-expanded', 'true');
+    await expect(row(page, 'timeline')).toBeVisible();
+    await expect(row(page, 'desktop').getByRole('checkbox')).toBeChecked();
+    await expect(row(page, 'project').getByRole('checkbox')).not.toBeChecked();
+});
+
 test('handles arrow keys immediately after a pointer click on a tree toggle', async ({ page }) => {
     await toggle(page, 'copy').click();
     await expect(row(page, 'draft')).toBeVisible();
@@ -258,6 +304,11 @@ test('keeps deep toggles and text inside a narrow column', async ({ page }) => {
     await expect(toggle(page, '12')).toBeInViewport({ ratio: 1 });
     expect(
         await row(page, '12')
+            .getByRole('link')
+            .evaluate((label) => label.clientWidth)
+    ).toBeGreaterThanOrEqual(20);
+    expect(
+        await row(page, '13')
             .locator('.kbq-ag-grid-tree-value')
             .evaluate((label) => label.clientWidth)
     ).toBeGreaterThan(0);

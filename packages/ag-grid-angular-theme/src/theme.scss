@@ -2039,16 +2039,28 @@
 
 @mixin _ag-tree-data() {
     // Based on `KbqAgGridTreeCell`
+    .ag-cell:has(.kbq-ag-grid-tree-cell) {
+        // The settings trigger covers the header only. Keep the last column's body usable at narrow widths.
+        padding-inline: calc(var(--kbq-size-xxs) - var(--kbq-size-border-width)) var(--ag-cell-horizontal-padding);
+    }
+
     .kbq-ag-grid-tree-cell {
+        --kbq-tree-content-min-width: var(--kbq-size-5xl);
+
         display: flex;
         align-items: center;
         height: 100%;
         min-width: 0;
+        line-height: var(--kbq-typography-text-normal-line-height);
         padding-inline-start: min(
             calc(var(--kbq-tree-depth) * var(--kbq-size-m)),
-            max(0px, 100% - var(--kbq-size-xxl) - var(--kbq-size-3xl))
+            max(0px, 100% - var(--kbq-size-xxl) - var(--kbq-tree-content-min-width))
         );
         overflow: hidden;
+
+        &:has(.kbq-ag-grid-tree-value) {
+            --kbq-tree-content-min-width: var(--kbq-size-3xl);
+        }
     }
 
     .kbq-ag-grid-tree-toggle {
@@ -2074,11 +2086,12 @@
     }
 
     .kbq-ag-grid-tree-value {
+        margin-inline-start: var(--kbq-size-xxs);
         overflow: hidden;
         text-overflow: ellipsis;
 
         &:only-child {
-            margin-inline-start: var(--kbq-size-xxl);
+            margin-inline-start: calc(var(--kbq-size-xxl) + var(--kbq-size-xxs));
         }
     }
 }

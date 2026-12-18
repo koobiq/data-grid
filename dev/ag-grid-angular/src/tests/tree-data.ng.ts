@@ -39,6 +39,19 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     template: `
+        <ng-template #folderLabel let-label="label" let-expanded="expanded">
+            <span class="dev-folder-icon" aria-hidden="true">
+                <i class="kbq kbq-icon" [class.kbq-folder-open_16]="expanded" [class.kbq-folder_16]="!expanded"></i>
+            </span>
+            <a
+                class="dev-folder-link"
+                href="#"
+                (click)="$event.preventDefault(); $event.stopPropagation()"
+                (auxclick)="$event.preventDefault()"
+            >
+                {{ label }}
+            </a>
+        </ng-template>
         <ag-grid-angular
             data-testid="e2eScreenshotTarget"
             kbqAgGridTheme
@@ -46,6 +59,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
             animateRows="false"
             domLayout="autoHeight"
             [kbqAgGridTreeData]="getParentId"
+            [kbqAgGridTreeDataBranchTemplate]="folderLabel"
             [getRowId]="getRowId"
             [rowData]="files"
             [rowSelection]="selection"
@@ -63,6 +77,39 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
         ag-grid-angular {
             width: 100%;
             max-width: 840px;
+        }
+
+        .dev-folder-icon {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: var(--kbq-size-xxl);
+            height: var(--kbq-size-xxl);
+            color: var(--kbq-icon-contrast-fade);
+        }
+
+        .dev-folder-icon i {
+            width: var(--kbq-size-l);
+            height: var(--kbq-size-l);
+        }
+
+        .dev-folder-link {
+            margin-inline-start: var(--kbq-size-xxs);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--kbq-foreground-theme);
+            text-decoration-color: var(--kbq-line-theme-less);
+            text-underline-offset: var(--kbq-size-3xs);
+        }
+
+        .dev-folder-link:hover {
+            color: var(--kbq-foreground-theme-secondary);
+            text-decoration-color: currentcolor;
+        }
+
+        .dev-folder-link:focus-visible {
+            outline: var(--kbq-size-border-width) solid var(--kbq-states-line-focus-theme);
+            outline-offset: var(--kbq-size-3xs);
         }
     `
 })
