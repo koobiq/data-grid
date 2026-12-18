@@ -721,21 +721,27 @@ describe('KbqAgGridTreeData', () => {
         expect(grid.get(AgGridAngular).api.getDisplayedRowCount()).toBe(4);
     });
 
-    it('passes the row, formatted label and live expansion state to the branch template only', async () => {
-        const { container } = await render(
+    it('updates and clears the branch label template without rebuilding the tree', async () => {
+        const mode = signal<'full' | 'short' | undefined>('full');
+        const postSortRows = jest.fn((): void => undefined);
+        const { container, fixture } = await render(
             `
             <ng-template #branch let-file let-label="label" let-expanded="expanded">
                 <strong>{{ file.id }} {{ label }} {{ expanded }}</strong>
             </ng-template>
+            <ng-template #short let-file><em>{{ file.id }}</em></ng-template>
             <ag-grid-angular theme="legacy" [modules]="modules" [kbqAgGridTreeData]="parent"
-                [kbqAgGridTreeDataBranchTemplate]="branch" [gridOptions]="options" />
+                [kbqAgGridTreeDataBranchLabelTemplate]="mode() === 'full' ? branch : mode() === 'short' ? short : undefined"
+                [gridOptions]="options" />
             `,
             {
                 imports: [AgGridModule, KbqAgGridTreeData],
                 componentProperties: {
+                    mode,
                     modules: [AllCommunityModule],
                     parent: (row: Entry): string | undefined => row.parent,
                     options: {
+                        postSortRows,
                         rowData: files,
                         getRowId: ({ data }): string => data.id,
                         columnDefs: [
@@ -756,6 +762,15 @@ describe('KbqAgGridTreeData', () => {
         await waitFor(() =>
             expect(container.querySelector('.ag-row[row-id="b1"] .kbq-ag-grid-tree-value')?.textContent).toBe('Item X')
         );
+        postSortRows.mockClear();
+        mode.set('short');
+        fixture.detectChanges();
+        await waitFor(() => expect(parent.querySelector('em')?.textContent).toBe('b'));
+        mode.set(undefined);
+        fixture.detectChanges();
+        await waitFor(() => expect(parent.querySelector('.kbq-ag-grid-tree-value')?.textContent).toBe('Item Z'));
+        expect(parent.querySelector('.kbq-ag-grid-tree-toggle')?.getAttribute('aria-expanded')).toBe('true');
+        expect(postSortRows).not.toHaveBeenCalled();
     });
 
     it('keeps both toggles when row detail wraps the hierarchy column', async () => {

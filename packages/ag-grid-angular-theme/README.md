@@ -241,10 +241,10 @@ export class FileGrid {
 
 - Set `type: 'kbqTreeData'` on one column. Its renderer displays the formatted value, indentation and a toggle for
   parents. Keep the column visible and leave its `cellRenderer` and `suppressKeyboardEvent` to the directive.
-- To customize the content after the chevron, pass an Angular template to `[kbqAgGridTreeDataBranchTemplate]`.
+- To customize the content after the chevron, pass an Angular template to `[kbqAgGridTreeDataBranchLabelTemplate]`.
   The template receives the parent row as its implicit value, the formatted `label` and the boolean `expanded` state.
-  Leaves keep their plain text. When the template contains a link, press Tab from the cell to focus the link,
-  then Enter to follow it. Enter on the cell itself still toggles the branch.
+  Leaves keep their plain text. Tab moves from the cell through the template's controls to the next cell.
+  Shift+Tab on the first control returns focus to the cell. Enter on the cell itself still toggles the branch.
 - The directive defaults `ensureDomOrder` to `true` so screen readers encounter rows in their displayed order.
   An explicit grid setting takes precedence.
 - Branches start collapsed. Click a chevron or press Enter in the tree cell to toggle it. Right opens a closed branch

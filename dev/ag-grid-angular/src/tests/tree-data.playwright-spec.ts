@@ -81,6 +81,49 @@ test('keeps the demo and tree state unchanged when activating placeholder links'
     await expect(row(page, 'project').getByRole('checkbox')).not.toBeChecked();
 });
 
+test('tabs through branch links in both directions before leaving the cell', async ({ page }) => {
+    const folder = row(page, 'copy');
+    const cell = folder.locator('[col-id="name"]');
+    const links = cell.getByRole('link');
+    await links.evaluate((link) => {
+        const second = document.createElement('a');
+        second.href = '#';
+        second.textContent = 'Details';
+        link.after(second);
+    });
+    await cell.focus();
+    await page.keyboard.press('Tab');
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(links.last()).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(cell).toBeFocused();
+    await links.last().focus();
+    await page.keyboard.press('Tab');
+    await expect(folder.locator('[col-id="size"]')).toBeFocused();
+});
+
+test('keeps caret movement and Enter inside branch label controls', async ({ page }) => {
+    const cell = row(page, 'copy').locator('[col-id="name"]');
+    await cell.getByRole('link').evaluate((link) => {
+        const input = document.createElement('input');
+        input.value = 'Draft';
+        link.replaceWith(input);
+    });
+    const input = cell.getByRole('textbox');
+    await cell.focus();
+    await page.keyboard.press('Tab');
+    await expect(input).toBeFocused();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(input).toHaveJSProperty('selectionStart', 1);
+    await page.keyboard.press('Enter');
+    await expect(input).toBeFocused();
+    await expect(toggle(page, 'copy')).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('handles arrow keys immediately after a pointer click on a tree toggle', async ({ page }) => {
     await toggle(page, 'copy').click();
     await expect(row(page, 'draft')).toBeVisible();
