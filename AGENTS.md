@@ -134,6 +134,8 @@ Directives that persist per-row state (selection, focus, group collapse) require
 
 ### Dev App: Demo and E2E Harness in One
 
+Use US English for all demo and test data, including sample values, column headers and units. Set the locale to `en-US` when formatting dates, times and numbers. Use the English label providers in demos and E2E fixtures. Keep the package's Russian defaults and test other locales explicitly when testing localization.
+
 `dev/ag-grid-angular` consumes the package from source. There are no yarn workspaces and the package is not in `node_modules`: its `tsconfig.json` maps `@koobiq/ag-grid-angular-theme` to `packages/ag-grid-angular-theme/index` for TypeScript and to `_index.scss` for SCSS. No package build is needed to serve the app or run E2E tests.
 
 - `/` loads `overview.ng.ts`, the public showcase deployed to https://data-grid-next.web.app by `deploy-next.yml` on every push to `main`. PRs get a temporary Firebase preview built with `--configuration=development` so that the E2E routes are included.

@@ -22,14 +22,17 @@ import { KbqAgGridColumnsPanel } from './columns-panel.ng';
 import { kbqResolveColumnName, kbqSortedColumns, kbqUserColumns } from './grid-columns';
 import { KBQ_AG_GRID_SETTINGS_MENU_ITEMS, KbqAgGridSettingsMenuPanel } from './settings-menu-panel.ng';
 import {
+    KBQ_AG_GRID_SETTINGS_MENU_LABELS_RU,
     KBQ_AG_GRID_SETTINGS_MENU_PARAMS,
     KbqAgGridSettingsMenuItem,
     KbqAgGridSettingsMenuItems,
     KbqAgGridSettingsMenuLabels,
     kbqAgGridSettingsMenuLabelsProvider,
-    KbqAgGridSettingsMenuParams
+    KbqAgGridSettingsMenuParams,
+    kbqAgGridSettingsMenuSeparator
 } from './settings-menu-types';
 import { KbqAgGridSortPanel } from './sort-panel.ng';
+import { KbqAgGridTreeData } from './tree-data.ng';
 
 export * from './settings-menu-types';
 
@@ -119,8 +122,8 @@ const DEFAULT_ITEMS: KbqAgGridSettingsMenuItems = [kbqAgGridSettingsMenuColumnsI
  *
  * The menu opens as a drill-down list: selecting an item replaces the content of the panel with the
  * nested level and adds a back button to the header. Out of the box it contains the `Columns` and
- * `Sorting` items; pass `kbqAgGridSettingsMenuItems` to reorder them, drop one of them or add items
- * of your own, including separators and nested levels.
+ * `Sorting` items. A grid with `kbqAgGridTreeData` also gets `Expand all` and `Collapse all`.
+ * Supply `kbqAgGridSettingsMenuItems` to replace the defaults with a custom list.
  *
  * @example
  * ```html
@@ -155,7 +158,7 @@ export class KbqAgGridSettingsMenu implements OnDestroy {
     /**
      * Items of the root menu level.
      *
-     * @default [kbqAgGridSettingsMenuColumnsItem(), kbqAgGridSettingsMenuSortItem()]
+     * Defaults to Columns and Sorting, plus Expand all and Collapse all on a tree grid.
      */
     readonly items = input<KbqAgGridSettingsMenuItems | undefined>(undefined, {
         alias: 'kbqAgGridSettingsMenuItems'
@@ -166,6 +169,7 @@ export class KbqAgGridSettingsMenu implements OnDestroy {
     });
 
     private readonly grid = inject(AgGridAngular);
+    private readonly tree = inject(KbqAgGridTreeData, { self: true, optional: true });
     private readonly applicationRef = inject(ApplicationRef);
     private readonly environmentInjector = inject(EnvironmentInjector);
     private readonly injector = inject(Injector);
@@ -198,7 +202,30 @@ export class KbqAgGridSettingsMenu implements OnDestroy {
     }
 
     /** Root level items, falling back to the built-in ones. */
-    private readonly resolvedItems = computed<KbqAgGridSettingsMenuItems>(() => this.items() ?? DEFAULT_ITEMS);
+    private readonly resolvedItems = computed<KbqAgGridSettingsMenuItems>(() => {
+        const items = this.items();
+        const { tree } = this;
+        if (items || !tree) return items ?? DEFAULT_ITEMS;
+
+        return [
+            ...DEFAULT_ITEMS,
+            kbqAgGridSettingsMenuSeparator(),
+            {
+                id: 'expand-all',
+                icon: 'kbq-chevrons-up-down_16',
+                label: (_api, labels): string =>
+                    labels.expandAllItem ?? KBQ_AG_GRID_SETTINGS_MENU_LABELS_RU.expandAllItem!,
+                action: (): void => tree.expandAll()
+            },
+            {
+                id: 'collapse-all',
+                icon: 'kbq-chevrons-down-up_16',
+                label: (_api, labels): string =>
+                    labels.collapseAllItem ?? KBQ_AG_GRID_SETTINGS_MENU_LABELS_RU.collapseAllItem!,
+                action: (): void => tree.collapseAll()
+            }
+        ];
+    });
 
     private observePanelMaxHeight(): void {
         const { nativeElement } = this.elementRef;

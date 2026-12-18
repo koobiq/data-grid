@@ -1746,6 +1746,12 @@
         padding-right: var(--kbq-size-s);
     }
 
+    // An auto-height grid can shrink to just a few rows. Let the menu extend past
+    // them while keeping the viewport limit on the panel.
+    .ag-root-wrapper.ag-layout-auto-height ~ .kbq-ag-grid-settings-menu-overlay {
+        --kbq-settings-menu-panel-max-height: 100vh;
+    }
+
     // Based on `KbqAgGridSettingsMenuPanel`
     .kbq-ag-grid-settings-menu-panel {
         display: block;
@@ -1795,8 +1801,7 @@
         z-index: 100;
         overflow: hidden;
 
-        // Ends at the bottom of the grid, or of the viewport when the grid runs below it: the space
-        // below the panel within the viewport is kept up to date by `KbqAgGridSettingsMenuPanel`.
+        // The viewport always limits the panel. Fixed-height grids also limit it to the grid body.
         --kbq-settings-menu-panel-available-height: min(
             calc(var(--kbq-settings-menu-panel-max-height, 60vh) - var(--kbq-size-xxs)),
             calc(var(--kbq-settings-menu-panel-viewport-space, 100vh) - var(--kbq-size-xxs))
@@ -2032,6 +2037,65 @@
     }
 }
 
+@mixin _ag-tree-data() {
+    // Based on `KbqAgGridTreeCell`
+    .ag-cell:has(.kbq-ag-grid-tree-cell) {
+        // The settings trigger covers the header only. Keep the last column's body usable at narrow widths.
+        padding-inline: calc(var(--kbq-size-xxs) - var(--kbq-size-border-width)) var(--ag-cell-horizontal-padding);
+    }
+
+    .kbq-ag-grid-tree-cell {
+        --kbq-tree-content-min-width: var(--kbq-size-5xl);
+
+        display: flex;
+        align-items: center;
+        height: 100%;
+        min-width: 0;
+        line-height: var(--kbq-typography-text-normal-line-height);
+        padding-inline-start: min(
+            calc(var(--kbq-tree-depth) * var(--kbq-size-m)),
+            max(0px, 100% - var(--kbq-size-xxl) - var(--kbq-tree-content-min-width))
+        );
+        overflow: hidden;
+
+        &:has(.kbq-ag-grid-tree-value) {
+            --kbq-tree-content-min-width: var(--kbq-size-3xl);
+        }
+    }
+
+    .kbq-ag-grid-tree-toggle {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: var(--kbq-size-xxl);
+        height: var(--kbq-size-xxl);
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--kbq-icon-contrast-fade);
+        cursor: pointer;
+
+        &:hover {
+            color: var(--kbq-states-icon-contrast-fade-hover);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--kbq-states-line-focus-theme);
+            outline-offset: -2px;
+        }
+    }
+
+    .kbq-ag-grid-tree-value {
+        margin-inline-start: var(--kbq-size-xxs);
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        &:only-child {
+            margin-inline-start: calc(var(--kbq-size-xxl) + var(--kbq-size-xxs));
+        }
+    }
+}
+
 @mixin _ag-row-detail() {
     // Based on `KbqAgGridRowDetail` directive and `KbqAgGridRowDetailCellRenderer` component
     .ag-row.kbq-ag-grid-row-detail-row {
@@ -2185,6 +2249,7 @@
     @include _ag-column-menu();
     @include _ag-settings-menu();
     @include _ag-row-group-cell-renderer();
+    @include _ag-tree-data();
     @include _ag-row-detail();
 
     &.ag-theme-koobiq_disable-cell-focus-styles {

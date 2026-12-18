@@ -9,6 +9,7 @@ Navigation:
 - [Installation](#installation)
 - [Usage](#usage)
 - [Settings Menu](#settings-menu)
+- [Tree Data](#tree-data)
 - [Expandable Rows](#expandable-rows)
 - [Custom Keyboard Shortcuts](#custom-keyboard-shortcuts)
 - [State Persistence](#state-persistence)
@@ -194,6 +195,86 @@ in CDK overlays opened from the screen do not close it.
 The default labels are Russian. Pass `KBQ_AG_GRID_SETTINGS_MENU_LABELS_EN` or your own strings to the
 `kbqAgGridSettingsMenuLabels` input or `kbqAgGridSettingsMenuLabelsProvider()`. The columns screen takes its labels from
 `kbqAgGridColumnMenuLabelsProvider()`.
+
+### Tree data
+
+Use `kbqAgGridTreeData` when records already describe a hierarchy, such as folders and files. Each parent is a
+regular data row with its own cell values and checkbox. For grouping flat records by shared column values, use
+`kbqAgGridRowGroup` instead. Use one of these directives per grid.
+
+The directive works with the AG Grid Community client-side row model. Supply the entire flat array through
+`rowData`, a stable unique string ID through `getRowId` and a function returning the parent ID through
+`kbqAgGridTreeData`. Return `null` or `undefined` for roots. Names can repeat and children can precede their parents.
+Register `AllCommunityModule` for the example below. With individual modules, the basic tree requires
+`ClientSideRowModelModule`. Add `RowSelectionModule` for checkboxes, `ColumnApiModule` and `EventApiModule` for the
+theme and settings menu, and `ScrollApiModule` for pinned column overflow.
+The directive adds `ClientSideRowModelApiModule` and `RowApiModule` to this grid, preserving any modules you supply.
+
+```ts
+import { Component } from '@angular/core';
+import { KbqAgGridSettingsMenu, KbqAgGridTheme, KbqAgGridTreeData } from '@koobiq/ag-grid-angular-theme';
+import { AgGridModule } from 'ag-grid-angular';
+import { ColDef, GetRowIdFunc } from 'ag-grid-community';
+
+type FileEntry = { id: string; parentId?: string; name: string; size: number };
+
+@Component({
+    standalone: true,
+    imports: [AgGridModule, KbqAgGridTheme, KbqAgGridTreeData, KbqAgGridSettingsMenu],
+    template: `
+        <ag-grid-angular
+            #tree="kbqAgGridTreeData"
+            kbqAgGridTheme
+            kbqAgGridSettingsMenu
+            [kbqAgGridTreeData]="getParentId"
+            [getRowId]="getRowId"
+            [rowData]="files"
+            [columnDefs]="columns"
+            [rowSelection]="{ mode: 'multiRow' }"
+            (gridReady)="tree.setExpanded('work', true)"
+        />
+    `
+})
+export class FileGrid {
+    protected readonly getRowId: GetRowIdFunc<FileEntry> = ({ data }) => data.id;
+    protected readonly getParentId = (file: FileEntry) => file.parentId;
+    protected readonly columns: ColDef<FileEntry>[] = [
+        { field: 'name', type: 'kbqTreeData', lockVisible: true },
+        { field: 'size' }
+    ];
+    protected readonly files: FileEntry[] = [
+        { id: 'work', name: 'Work', size: 42 },
+        { id: 'report', parentId: 'work', name: 'Report.pdf', size: 42 }
+    ];
+}
+```
+
+- Set `type: 'kbqTreeData'` on one column. Its renderer displays the formatted value, indentation and a toggle for
+  parents. Keep the column visible and leave its `cellRenderer` and `suppressKeyboardEvent` to the directive.
+- To customize the content after the chevron, pass an Angular template to `[kbqAgGridTreeDataBranchLabelTemplate]`.
+  The template receives the parent row as its implicit value, the formatted `label` and the boolean `expanded` state.
+  Leaves keep their plain text. Tab moves from the cell through the template's controls to the next cell.
+  Shift+Tab on the first control returns focus to the cell. Enter on the cell itself still toggles the branch.
+- The directive defaults `ensureDomOrder` to `true` so screen readers encounter rows in their displayed order.
+  An explicit grid setting takes precedence.
+- Branches start collapsed. Click a chevron or press Enter in the tree cell to toggle it. Right opens a closed branch
+  and Left closes an open one. In RTL mode, Left opens and Right closes. Collapsing a branch preserves nested
+  expansion and selected rows.
+- When a selection starts inside a branch that is later collapsed, Shift+click on a checkbox or Shift+Space on a
+  focused cell starts a new range. If only the end of the range is hidden, the next Shift action extends the
+  range from the visible starting row. In both cases, the hidden rows keep their selection.
+  To export all selected rows to CSV, including collapsed and filtered-out rows, use
+  `api.exportDataAsCsv({ onlySelectedAllPages: true })` with `CsvExportModule`. The default filtered and sorted
+  export with `onlySelected: true` skips collapsed descendants.
+- `kbqAgGridRowDetail` can display its own toggle in the tree column. To put the detail toggle in another column,
+  set `kbqAgGridRowDetailToggleColumn` to that column's ID.
+- The default [settings menu](#settings-menu) adds **Expand all** and **Collapse all**. With custom menu items, call
+  `tree.expandAll()` and `tree.collapseAll()` from your actions. Use `tree.setExpanded(id, expanded)` for a single branch.
+  When called on an empty grid, it applies to the first nonempty batch of rows.
+- AG Grid sorts siblings within each parent. Its filters apply to individual rows. A matching row whose parent is
+  missing or filtered out becomes a root. Supply acyclic links. Records unreachable because of a cycle appear as flat rows.
+
+See the [file tree demo](/dev/ag-grid-angular/src/tests/tree-data.ng.ts) at `/e2e/tree-data` in the development app.
 
 ### Expandable rows
 

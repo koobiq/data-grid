@@ -59,9 +59,8 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await waitForRowSelected(page, 0);
         await waitForRowSelected(page, 1);
 
-        const state = await getState(page);
-        expect(state.selectAll).toBe(true);
-        expect(state.excludedIds).toHaveLength(0);
+        // Angular can render the state after AG Grid has marked the rows as selected.
+        await expect.poll(async () => getState(page)).toEqual({ selectAll: true, excludedIds: [] });
     });
 
     test('clicking header checkbox again deselects all', async ({ page }) => {
