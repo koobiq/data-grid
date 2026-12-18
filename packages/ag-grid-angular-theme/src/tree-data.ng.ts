@@ -356,16 +356,23 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
         const controls = Array.from(tree.querySelectorAll<HTMLElement>(':not(:disabled)')).filter(
             (element) => this.interactivity.isFocusable(element) && this.interactivity.isTabbable(element)
         );
-        // The toggle precedes the label and can receive pointer focus despite tabindex="-1".
-        if (target === cell || target.classList.contains('kbq-ag-grid-tree-toggle')) {
-            return !event.shiftKey && controls.length > 0;
+        // Positive tabindex values apply across the document. Keep their order local to this cell.
+        const hasPositiveTabIndex = controls.some((control) => control.tabIndex > 0);
+        if (hasPositiveTabIndex) {
+            const order = (control: HTMLElement): number =>
+                control.tabIndex > 0 ? control.tabIndex : Number.MAX_SAFE_INTEGER;
+            controls.sort((a, b) => order(a) - order(b));
         }
-        const index = controls.indexOf(target);
+
+        // The toggle precedes the label and can receive pointer focus despite tabindex="-1".
+        const stops = [cell, ...controls];
+        const index = target.classList.contains('kbq-ag-grid-tree-toggle') ? 0 : stops.indexOf(target);
         if (index === -1) return false;
-        if (!event.shiftKey) return index < controls.length - 1;
-        if (index === 0) {
+        const next = index + (event.shiftKey ? -1 : 1);
+        if (next < 0 || next >= stops.length) return false;
+        if (next === 0 || hasPositiveTabIndex) {
             event.preventDefault();
-            cell.focus();
+            stops[next].focus();
         }
         return true;
     }

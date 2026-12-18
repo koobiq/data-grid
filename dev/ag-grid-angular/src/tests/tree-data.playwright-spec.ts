@@ -105,6 +105,39 @@ test('tabs through branch links in both directions before leaving the cell', asy
     await expect(folder.locator('[col-id="size"]')).toBeFocused();
 });
 
+test('follows positive tabindex values within a branch before links in DOM order', async ({ page }) => {
+    const folder = row(page, 'copy');
+    const cell = folder.locator('[col-id="name"]');
+    const links = cell.getByRole('link');
+    await links.evaluate((link) => {
+        for (const [label, tabIndex] of [
+            ['Details', 2],
+            ['Open', 1],
+            ['Edit', 1]
+        ] as const) {
+            const action = document.createElement('a');
+            action.href = '#';
+            action.textContent = label;
+            action.tabIndex = tabIndex;
+            link.parentElement!.append(action);
+        }
+    });
+    await cell.focus();
+    for (const index of [2, 3, 1, 0]) {
+        await page.keyboard.press('Tab');
+        await expect(links.nth(index)).toBeFocused();
+    }
+    for (const index of [1, 3, 2]) {
+        await page.keyboard.press('Shift+Tab');
+        await expect(links.nth(index)).toBeFocused();
+    }
+    await page.keyboard.press('Shift+Tab');
+    await expect(cell).toBeFocused();
+    await links.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(folder.locator('[col-id="size"]')).toBeFocused();
+});
+
 test('skips disabled fieldset controls but keeps the first legend in the tab order', async ({ page }) => {
     const folder = row(page, 'copy');
     const link = folder.getByRole('link');
