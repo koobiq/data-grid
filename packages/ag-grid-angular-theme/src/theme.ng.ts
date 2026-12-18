@@ -1,9 +1,20 @@
 import { SharedResizeObserver } from '@angular/cdk/observers/private';
-import { booleanAttribute, DestroyRef, Directive, ElementRef, inject, input, OnInit, signal } from '@angular/core';
+import {
+    AfterContentChecked,
+    booleanAttribute,
+    DestroyRef,
+    Directive,
+    ElementRef,
+    inject,
+    input,
+    OnInit,
+    signal
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AgGridAngular } from 'ag-grid-angular';
 import { _getGlobalGridOption, GridApi } from 'ag-grid-community';
 import { filter, merge } from 'rxjs';
+import { KbqAgGridSelectionColumn } from './selection-column.ng';
 
 /** Default width (px) of AG Grid's auto-generated selection checkbox column, matching the
  * Koobiq design system's checkbox column sizing (AG's own default is wider). */
@@ -11,6 +22,7 @@ const SELECTION_COLUMN_WIDTH = 36;
 
 /**
  * Directive that applies the koobiq theme for ag-grid-angular.
+ * The selection checkbox column defaults to 36px unless the current `selectionColumnDef` specifies a width.
  *
  * @example
  * ```html
@@ -19,6 +31,7 @@ const SELECTION_COLUMN_WIDTH = 36;
  */
 @Directive({
     standalone: true,
+    providers: [KbqAgGridSelectionColumn],
     selector: 'ag-grid-angular[kbqAgGridTheme]',
     host: {
         class: 'ag-theme-koobiq',
@@ -27,8 +40,9 @@ const SELECTION_COLUMN_WIDTH = 36;
         '[class.ag-theme-koobiq_pinned-right-cols-overflow]': 'columnsOverflowRight()'
     }
 })
-export class KbqAgGridTheme implements OnInit {
+export class KbqAgGridTheme implements OnInit, AfterContentChecked {
     private readonly grid = inject(AgGridAngular);
+    private readonly selectionColumn = inject(KbqAgGridSelectionColumn);
     private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly destroyRef = inject(DestroyRef);
     private readonly sharedResizeObserver = inject(SharedResizeObserver);
@@ -59,12 +73,13 @@ export class KbqAgGridTheme implements OnInit {
         // https://www.ag-grid.com/archive/33.3.2/angular-data-grid/errors/239/?_version_=33.3.2
         this.grid.theme = 'legacy';
 
+        this.selectionColumn.observeWidth(SELECTION_COLUMN_WIDTH);
         this.observeColumnsOverflow();
     }
 
-    /** Applies the defaults that depend on the inputs of the grid, which the constructor is too early to read. */
+    /** Apply the selection column width and column dragging defaults before the first layout. */
     ngOnInit(): void {
-        this.applyDefaultSelectionColumnWidth();
+        this.selectionColumn.applyDefaultWidth();
 
         // A grid without column settings offers no way to bring back a column dragged out by accident.
         // The public getGridOption() cannot distinguish an explicit global false from AG Grid's default.
@@ -74,23 +89,9 @@ export class KbqAgGridTheme implements OnInit {
             true;
     }
 
-    /**
-     * Defaults the auto-generated selection checkbox column to `SELECTION_COLUMN_WIDTH`, keeping whatever the consumer
-     * has set on `selectionColumnDef`, including its own `width`.
-     *
-     * Written to the input, which `AgGridAngular` reads when it creates the grid in `ngAfterViewInit`. A width set
-     * once the grid is ready makes every column slide from AG Grid's default width to this one while the page loads.
-     *
-     * The directives that add to `selectionColumnDef` in `gridReady`, such as `KbqAgGridRowGroup`, merge onto this
-     * value. `gridOptions` is read the way the grid does: the input replaces its `selectionColumnDef` as a whole.
-     */
-    private applyDefaultSelectionColumnWidth(): void {
-        const { selectionColumnDef, gridOptions } = this.grid;
-
-        this.grid.selectionColumnDef = {
-            width: SELECTION_COLUMN_WIDTH,
-            ...(selectionColumnDef ?? gridOptions?.selectionColumnDef)
-        };
+    /** Reapply the selection column settings before the browser paints a changed input. */
+    ngAfterContentChecked(): void {
+        this.selectionColumn.syncInput();
     }
 
     /**
