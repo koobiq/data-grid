@@ -352,11 +352,14 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
         const tree = cell?.querySelector('.kbq-ag-grid-tree-cell');
         if (!cell || !tree || (target !== cell && !tree.contains(target))) return false;
 
-        // Let the browser tab between controls and AG Grid move between cells.
-        const controls = Array.from(tree.querySelectorAll<HTMLElement>('*')).filter(
+        // Native :disabled accounts for disabled fieldsets and their first legend.
+        const controls = Array.from(tree.querySelectorAll<HTMLElement>(':not(:disabled)')).filter(
             (element) => this.interactivity.isFocusable(element) && this.interactivity.isTabbable(element)
         );
-        if (target === cell) return !event.shiftKey && controls.length > 0;
+        // The toggle precedes the label and can receive pointer focus despite tabindex="-1".
+        if (target === cell || target.classList.contains('kbq-ag-grid-tree-toggle')) {
+            return !event.shiftKey && controls.length > 0;
+        }
         const index = controls.indexOf(target);
         if (index === -1) return false;
         if (!event.shiftKey) return index < controls.length - 1;

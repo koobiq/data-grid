@@ -105,6 +105,32 @@ test('tabs through branch links in both directions before leaving the cell', asy
     await expect(folder.locator('[col-id="size"]')).toBeFocused();
 });
 
+test('skips disabled fieldset controls but keeps the first legend in the tab order', async ({ page }) => {
+    const folder = row(page, 'copy');
+    const link = folder.getByRole('link');
+    await link.evaluate((element) => {
+        const fieldset = document.createElement('fieldset');
+        fieldset.disabled = true;
+        const legend = document.createElement('legend');
+        legend.append(document.createElement('input'));
+        fieldset.append(legend, document.createElement('input'));
+        element.after(fieldset);
+    });
+    await link.focus();
+    await page.keyboard.press('Tab');
+    await expect(folder.locator('legend input')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(folder.locator('[col-id="size"]')).toBeFocused();
+});
+
+test('tabs from the clicked tree toggle to the branch link', async ({ page }) => {
+    const button = toggle(page, 'copy');
+    await button.click();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(row(page, 'copy').getByRole('link')).toBeFocused();
+});
+
 test('keeps caret movement and Enter inside branch label controls', async ({ page }) => {
     const cell = row(page, 'copy').locator('[col-id="name"]');
     await cell.getByRole('link').evaluate((link) => {
