@@ -1,0 +1,200 @@
+.dev-options-trigger,
+.dev-options button,
+.dev-options select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kbq-size-s);
+    min-height: var(--kbq-size-3xl);
+    padding: 0 var(--kbq-size-m);
+    font: inherit;
+    font-weight: var(--kbq-typography-text-normal-medium-font-weight);
+    color: inherit;
+    background: var(--kbq-background-contrast-less);
+    border: 0;
+    border-radius: var(--kbq-size-border-radius);
+    cursor: pointer;
+}
+
+.dev-options-trigger:hover,
+.dev-options-trigger[aria-expanded='true'],
+.dev-options button:hover,
+.dev-options select:hover {
+    background: var(--kbq-states-background-contrast-less-hover);
+}
+
+.dev-options {
+    display: flex;
+    flex-direction: column;
+    width: min(880px, calc(100vw - 2 * var(--kbq-size-m)));
+    max-height: min(960px, calc(100dvh - 64px));
+    background: var(--kbq-background-card);
+    border-radius: var(--kbq-size-m);
+    box-shadow: var(--kbq-shadow-popup);
+    overflow: hidden;
+}
+
+.dev-options_dark {
+    color-scheme: dark;
+}
+
+.dev-options-header {
+    display: flex;
+    align-items: center;
+    gap: var(--kbq-size-s);
+    padding: var(--kbq-size-s) var(--kbq-size-m) var(--kbq-size-s) var(--kbq-size-l);
+    border-bottom: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+
+    h2 {
+        font-size: var(--kbq-typography-text-normal-font-size);
+        margin: 0 auto 0 0;
+    }
+
+    .dev-options-close {
+        width: var(--kbq-size-3xl);
+        padding: 0;
+        background: transparent;
+    }
+}
+
+.dev-options-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-block: var(--kbq-size-s);
+}
+
+.dev-options-column {
+    padding-inline: var(--kbq-size-m);
+
+    & + & {
+        border-left: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+    }
+
+    summary {
+        display: flex;
+        align-items: center;
+        gap: var(--kbq-size-s);
+        padding: var(--kbq-size-s);
+        font-weight: var(--kbq-typography-text-normal-strong-font-weight);
+        cursor: pointer;
+        border-radius: var(--kbq-size-border-radius);
+    }
+
+    summary::-webkit-details-marker {
+        display: none;
+    }
+
+    // Chromium can report dimensions for collapsed controls, so CDK would try to focus them.
+    details:not([open]) .dev-option {
+        display: none;
+    }
+
+    details[open] .kbq-chevron-right_16 {
+        transform: rotate(90deg);
+    }
+
+    summary:hover,
+    .dev-option:has(input):hover {
+        background: var(--kbq-states-background-transparent-hover);
+    }
+
+    details + details {
+        border-top: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+        margin-top: var(--kbq-size-xs);
+        padding-top: var(--kbq-size-xs);
+    }
+}
+
+@media (width < 760px) {
+    .dev-options-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dev-options-column + .dev-options-column {
+        border-left: 0;
+        border-top: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+        margin-top: var(--kbq-size-xs);
+        padding-top: var(--kbq-size-xs);
+    }
+}
+
+.dev-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--kbq-size-xxs) var(--kbq-size-m);
+    padding: var(--kbq-size-s);
+    border-radius: var(--kbq-size-border-radius);
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: var(--kbq-size-s);
+        font-weight: var(--kbq-typography-text-normal-medium-font-weight);
+        cursor: pointer;
+    }
+
+    input {
+        flex: none;
+        margin: 0;
+        width: var(--kbq-size-l);
+        height: var(--kbq-size-l);
+        accent-color: var(--kbq-background-theme);
+        cursor: pointer;
+    }
+
+    :disabled,
+    label:has(:disabled) {
+        cursor: not-allowed;
+    }
+
+    span,
+    code {
+        grid-column: 1 / -1;
+        font-size: var(--kbq-typography-text-compact-font-size);
+        line-height: var(--kbq-typography-text-compact-line-height);
+        overflow-wrap: anywhere;
+        color: var(--kbq-foreground-contrast-secondary);
+    }
+
+    label:has(input) {
+        grid-column: 1 / -1;
+    }
+
+    label:has(input) ~ * {
+        padding-left: var(--kbq-size-xxl);
+    }
+
+    code {
+        font-family: var(--kbq-font-family-mono);
+        color: var(--kbq-foreground-theme);
+    }
+
+    &:has(input):hover code {
+        color: var(--kbq-states-foreground-theme-hover);
+    }
+
+    button {
+        justify-self: start;
+    }
+}
+
+.dev-copy-format {
+    display: grid;
+    align-items: center;
+
+    select {
+        appearance: none;
+        grid-area: 1 / 1;
+        padding-right: var(--kbq-size-4xl);
+    }
+
+    .kbq-chevron-down_16 {
+        grid-area: 1 / 1;
+        justify-self: end;
+        margin-right: var(--kbq-size-m);
+        pointer-events: none;
+    }
+}
