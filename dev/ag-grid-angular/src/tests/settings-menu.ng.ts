@@ -70,18 +70,7 @@ const DEV_TIME_ZONES: string[] = [
             [kbqAgGridSettingsMenuItems]="items"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-            padding: var(--kbq-size-m);
-        }
-
-        ag-grid-angular {
-            height: 100%;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-padded' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevSettingsMenu {

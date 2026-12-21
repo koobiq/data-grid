@@ -1,6 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { getAgGridApi } from './utils/api';
-import { getCell, getRow, toggleRowSelection, waitForRowSelected } from './utils/helpers';
+import { getCell, getRow, toggleRowSelection, waitForRows, waitForRowSelected } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
@@ -54,8 +54,7 @@ test.describe('KbqAgGridAngularTheme', () => {
     test('default state', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme');
-        // Wait for row data to load via HTTP before manipulating grid state.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await (
             await getAgGridApi(page)
         ).evaluate((api) => {
@@ -80,8 +79,7 @@ test.describe('KbqAgGridAngularTheme', () => {
     test('with pinned columns', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme');
-        // Wait for row data to load via HTTP before manipulating grid state.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await (
             await getAgGridApi(page)
         ).evaluate((api) => {
@@ -107,7 +105,7 @@ test.describe('KbqAgGridAngularTheme', () => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme');
         // Wait for async row data and the generated selection column before capturing the grid.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await page.locator('.ag-header-cell input[type="checkbox"]').first().waitFor();
         await page.locator('.ag-header-cell[col-id="title"]').hover();
         await page.locator('.ag-header-cell[col-id="title"] .ag-header-cell-filter-button').click();
@@ -141,7 +139,7 @@ test.describe('KbqAgGridAngularTheme', () => {
             requestAnimationFrame(sample);
         });
         await page.goto('/e2e/theme');
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
 
         await expect(page.locator('html')).toHaveAttribute('data-dev-header-lefts', '36px');
     });
@@ -149,8 +147,7 @@ test.describe('KbqAgGridAngularTheme', () => {
     test('shades the columns hidden behind the pinned ones before the grid is scrolled', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme-pinned-columns');
-        // Wait for row data to load via HTTP before measuring the grid.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         const grid = getScreenshotTarget(page);
 
         await expect(grid).toHaveClass(/ag-theme-koobiq_pinned-right-cols-overflow/);
@@ -167,8 +164,7 @@ test.describe('KbqAgGridAngularTheme', () => {
     // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('paints a row across the space left by columns narrower than the grid', async ({ page }) => {
         await page.goto('/e2e/theme-narrow-columns');
-        // Wait for row data to load via HTTP before measuring the grid.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await toggleRowSelection(page, 1);
         await waitForRowSelected(page, 1);
 
@@ -194,8 +190,7 @@ test.describe('KbqAgGridAngularTheme', () => {
 
     test('keeps the active background across the row parts split by a pinned column', async ({ page }) => {
         await page.goto('/e2e/theme-narrow-columns');
-        // Wait for row data to load via HTTP before interacting with the grid.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await expect(getRow(page, 2)).toHaveCount(2);
 
         // Hovers the target, then returns the backgrounds of every row part before and while it is pressed.
@@ -242,8 +237,7 @@ test.describe('KbqAgGridAngularTheme', () => {
     test('drops the shadows of the pinned columns once every column fits the resized grid', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme-pinned-columns');
-        // Wait for row data to load via HTTP before measuring the grid.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         const grid = getScreenshotTarget(page);
 
         await expect(grid).toHaveClass(/ag-theme-koobiq_pinned-right-cols-overflow/);
@@ -259,8 +253,7 @@ test.describe('KbqAgGridAngularTheme', () => {
 
     test('highlights the focused row only while focus is inside it', async ({ page }) => {
         await page.goto('/e2e/theme');
-        // Wait for row data to load via HTTP before manipulating grid state.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await (
             await getAgGridApi(page)
         ).evaluate((api) => {
@@ -281,8 +274,7 @@ test.describe('KbqAgGridAngularTheme', () => {
 
     test('keeps the selection background after focus leaves a selected row', async ({ page }) => {
         await page.goto('/e2e/theme');
-        // Wait for row data to load via HTTP before manipulating grid state.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await (
             await getAgGridApi(page)
         ).evaluate((api) => {

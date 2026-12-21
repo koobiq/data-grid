@@ -1,9 +1,13 @@
 import { defineConfig, devices, ViewportSize } from '@playwright/test';
 
 const isCI = !!process.env.CI;
+const production = process.env.E2E_PRODUCTION === '1';
+const productionTests = '**/*.production.playwright-spec.ts';
 const viewport: ViewportSize = { width: 1200, height: 720 };
-const baseURL = process.env.BASE_URL ?? 'http://localhost:4200';
-const webServerCommand = process.env.WEB_SERVER_COMMAND ?? 'yarn run dev:theme';
+const baseURL = process.env.BASE_URL ?? (production ? 'http://localhost:4201' : 'http://localhost:4200');
+const webServerCommand =
+    process.env.WEB_SERVER_COMMAND ??
+    (production ? 'yarn run dev:theme --configuration=production --port=4201' : 'yarn run dev:theme');
 
 /**
  * Reads `WORKERS`, a number of workers or a share of the CPUs such as `50%`. Only a whole number is converted: the
@@ -18,7 +22,8 @@ const parseWorkers = (value: string | undefined): number | string | undefined =>
 /** @see https://playwright.dev/docs/test-configuration */
 export default defineConfig({
     testDir: __dirname,
-    testMatch: ['**/*.playwright-spec.ts'],
+    testMatch: production ? productionTests : '**/*.playwright-spec.ts',
+    testIgnore: production ? [] : productionTests,
     tsconfig: 'tsconfig.playwright-spec.json',
     fullyParallel: true,
     timeout: 15 * 1000,
@@ -54,7 +59,7 @@ export default defineConfig({
         command: webServerCommand,
         url: baseURL,
         timeout: 10 * 60 * 1000,
-        reuseExistingServer: !isCI
+        reuseExistingServer: !isCI && !production
     },
     use: {
         baseURL,

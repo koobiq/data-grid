@@ -1,6 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { getAgGridApi } from './utils/api';
-import { isRowSelected, waitForRowSelected } from './utils/helpers';
+import { isRowSelected, storedJsonReader, waitForRowSelected } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
@@ -65,21 +65,9 @@ const clearRowGroupPersistedState = async (page: Page): Promise<void> => {
     );
 };
 
-const getStoredCollapsedPaths = async (page: Page): Promise<string[] | null> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, rowGroupCollapsedStateStorageKey);
+const getStoredCollapsedPaths = storedJsonReader<string[]>(rowGroupCollapsedStateStorageKey);
 
-const getStoredSelectedIds = async (page: Page): Promise<string[] | null> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, rowGroupSelectionStateStorageKey);
+const getStoredSelectedIds = storedJsonReader<string[]>(rowGroupSelectionStateStorageKey);
 
 // The custom kbqAgGridRowGroupCellContent demo (DevRowGroupCustomCellContent) renders its own
 // count markup instead of the default `.kbq-ag-grid-group-cell-renderer__count` span.

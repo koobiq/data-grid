@@ -1,0 +1,98 @@
+<dev-overview-panel panelId="dev-options" heading="Demo options" label="Options">
+    <i class="kbq kbq-sliders_16" aria-hidden="true"></i>
+    Options
+    <button type="button" title="Restore all options and clear saved columns and filters" (click)="grid().resetAll()">
+        <i class="kbq kbq-arrow-rotate-left_16" aria-hidden="true"></i>
+        Reset all
+    </button>
+    <ng-template>
+        @let options = grid().options;
+        <div class="dev-options-body">
+            @for (column of optionColumns; track column; let columnIndex = $index) {
+                <div class="dev-options-column">
+                    @for (group of column; track group.title; let groupIndex = $index) {
+                        <details open>
+                            <summary tabindex="0">
+                                <i class="kbq kbq-chevron-right_16" aria-hidden="true"></i>
+                                {{ group.title }}
+                            </summary>
+                            @for (option of group.options; track option.key) {
+                                @let descriptionId = 'option-' + columnIndex + '-' + groupIndex + '-' + $index;
+                                <div class="dev-option">
+                                    <label [attr.data-testid]="option.testId">
+                                        <input
+                                            #toggle
+                                            type="checkbox"
+                                            [attr.aria-describedby]="descriptionId"
+                                            [checked]="options[option.key]()"
+                                            [disabled]="option.key === 'filter' && options.floatingFilter()"
+                                            (change)="options[option.key].set(toggle.checked)"
+                                        />
+                                        {{ option.label }}
+                                    </label>
+                                    <span [id]="descriptionId">{{ option.description }}</span>
+                                    <code>{{ option.api }}</code>
+                                </div>
+                                @if (option.key === 'copyByCtrlC') {
+                                    <div class="dev-option">
+                                        <label for="copy-format">Copy Format</label>
+                                        <div class="dev-copy-format">
+                                            <select
+                                                id="copy-format"
+                                                data-testid="e2eCopyFormatSelect"
+                                                aria-describedby="copy-description"
+                                                [disabled]="!options.copyByCtrlC()"
+                                                [(ngModel)]="grid().copyFormat"
+                                            >
+                                                @for (format of grid().copyFormatOptions; track format) {
+                                                    <option [value]="format">{{ format }}</option>
+                                                }
+                                            </select>
+                                            <i class="kbq kbq-chevron-down_16" aria-hidden="true"></i>
+                                        </div>
+                                        <span id="copy-description">
+                                            Choose a format for copied rows. Custom reports the number of selected rows.
+                                        </span>
+                                        <code>kbqAgGridCopyFormatter</code>
+                                    </div>
+                                }
+                            }
+                        </details>
+                    }
+                    @if ($last) {
+                        <details open>
+                            <summary tabindex="0">
+                                <i class="kbq kbq-chevron-right_16" aria-hidden="true"></i>
+                                Saved state
+                            </summary>
+                            <div class="dev-option">
+                                <button
+                                    data-testid="e2eResetColumnState"
+                                    type="button"
+                                    aria-describedby="reset-columns"
+                                    (click)="grid().resetColumns()"
+                                >
+                                    Reset columns
+                                </button>
+                                <span id="reset-columns">Remove the saved column layout from the URL.</span>
+                                <code>kbqAgGridColumnState.reset()</code>
+                            </div>
+                            <div class="dev-option">
+                                <button
+                                    data-testid="e2eResetFilterState"
+                                    type="button"
+                                    aria-describedby="reset-filters"
+                                    (click)="grid().resetFilters()"
+                                >
+                                    Reset filters
+                                </button>
+                                <span id="reset-filters">Clear active filters and remove them from the URL.</span>
+                                <code>kbqAgGridFilterState.reset()</code>
+                            </div>
+                        </details>
+                    }
+                </div>
+            }
+        </div>
+    </ng-template>
+</dev-overview-panel>

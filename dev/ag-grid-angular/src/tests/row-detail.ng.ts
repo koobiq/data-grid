@@ -239,19 +239,7 @@ const DETAIL_COMPONENT: KbqAgGridRowDetailComponent = ({ data, node }) => {
             [(kbqAgGridRowDetailExpanded)]="expanded"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-            gap: var(--kbq-size-m);
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-fill dev-grid-with-gap' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevRowDetail {
@@ -270,41 +258,31 @@ export class DevRowDetail {
 
 const STATE_KEY = 'dev-ag-grid-row-detail-state';
 
+const STATE_TEMPLATE = `
+    <button type="button" (click)="rowDetail.reset()">Reset state</button>
+    <ag-grid-angular
+        #rowDetail="kbqAgGridRowDetail"
+        data-testid="e2eScreenshotTarget"
+        kbqAgGridTheme
+        kbqAgGridThemeDisableCellFocusStyles
+        kbqAgGridRowDetail
+        animateRows="false"
+        [getRowId]="getRowId"
+        [rowData]="rowData()"
+        [columnDefs]="columnDefs"
+        [kbqAgGridRowDetailComponent]="detailComponent"
+        [kbqAgGridRowDetailState]="stateKey"
+        [kbqAgGridRowDetailStateStore]="store"
+    />
+`;
+
 /** Expanded rows persisted in `localStorage`. */
 @Component({
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule],
     selector: 'dev-row-detail-state',
-    template: `
-        <button type="button" (click)="rowDetail.reset()">Reset state</button>
-        <ag-grid-angular
-            #rowDetail="kbqAgGridRowDetail"
-            data-testid="e2eScreenshotTarget"
-            kbqAgGridTheme
-            kbqAgGridThemeDisableCellFocusStyles
-            kbqAgGridRowDetail
-            animateRows="false"
-            [getRowId]="getRowId"
-            [rowData]="rowData()"
-            [columnDefs]="columnDefs"
-            [kbqAgGridRowDetailComponent]="detailComponent"
-            [kbqAgGridRowDetailState]="stateKey"
-            [kbqAgGridRowDetailStateStore]="store"
-        />
-    `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-            gap: var(--kbq-size-m);
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    template: STATE_TEMPLATE,
+    host: { class: 'dev-grid-fill dev-grid-with-gap' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevRowDetailState {
@@ -321,36 +299,8 @@ export class DevRowDetailState {
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule],
     selector: 'dev-row-detail-state-query-params',
-    template: `
-        <button type="button" (click)="rowDetail.reset()">Reset state</button>
-        <ag-grid-angular
-            #rowDetail="kbqAgGridRowDetail"
-            data-testid="e2eScreenshotTarget"
-            kbqAgGridTheme
-            kbqAgGridThemeDisableCellFocusStyles
-            kbqAgGridRowDetail
-            animateRows="false"
-            [getRowId]="getRowId"
-            [rowData]="rowData()"
-            [columnDefs]="columnDefs"
-            [kbqAgGridRowDetailComponent]="detailComponent"
-            [kbqAgGridRowDetailState]="stateKey"
-            [kbqAgGridRowDetailStateStore]="store"
-        />
-    `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-            gap: var(--kbq-size-m);
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    template: STATE_TEMPLATE,
+    host: { class: 'dev-grid-fill dev-grid-with-gap' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevRowDetailStateQueryParams {
@@ -381,18 +331,7 @@ export class DevRowDetailStateQueryParams {
             [kbqAgGridRowDetailComponent]="detailComponent"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevRowDetailPinnedColumns {

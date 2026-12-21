@@ -18,6 +18,5 @@ COPY . .
 ENV NX_DAEMON=false
 ENV CI=true
 
-# playwright.config.ts automatically starts the Angular dev server via the webServer block,
-# waits for it to be ready, runs the tests, and exits
-CMD ["yarn", "run", "e2e:dev-ag-grid-angular"]
+# Playwright starts and stops the server for each configuration.
+CMD ["sh", "-c", "E2E_PRODUCTION=1 yarn run e2e:dev-ag-grid-angular && yarn run e2e:dev-ag-grid-angular"]

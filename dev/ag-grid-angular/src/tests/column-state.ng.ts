@@ -23,38 +23,29 @@ const DEFAULT_COL_DEF: ColDef = {
 
 const STATE_KEY = 'dev-ag-grid-column-state';
 
+const STATE_TEMPLATE = `
+    <div class="dev-toolbar">
+        <button type="button" (click)="columnState.reset()">Reset state</button>
+    </div>
+    <ag-grid-angular
+        #columnState="kbqAgGridColumnState"
+        data-testid="e2eScreenshotTarget"
+        kbqAgGridTheme
+        animateRows="false"
+        [kbqAgGridColumnState]="stateKey"
+        [kbqAgGridColumnStateStore]="store"
+        [rowData]="rowData()"
+        [columnDefs]="columnDefs"
+        [defaultColDef]="defaultColDef"
+    />
+`;
+
 @Component({
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule],
     selector: 'dev-column-state',
-    template: `
-        <div class="dev-toolbar">
-            <button type="button" (click)="columnState.reset()">Reset state</button>
-        </div>
-        <ag-grid-angular
-            #columnState="kbqAgGridColumnState"
-            data-testid="e2eScreenshotTarget"
-            kbqAgGridTheme
-            animateRows="false"
-            [kbqAgGridColumnState]="stateKey"
-            [kbqAgGridColumnStateStore]="store"
-            [rowData]="rowData()"
-            [columnDefs]="columnDefs"
-            [defaultColDef]="defaultColDef"
-        />
-    `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    template: STATE_TEMPLATE,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevColumnState {
@@ -69,34 +60,8 @@ export class DevColumnState {
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule],
     selector: 'dev-column-state-query-params',
-    template: `
-        <div class="dev-toolbar">
-            <button type="button" (click)="columnState.reset()">Reset state</button>
-        </div>
-        <ag-grid-angular
-            #columnState="kbqAgGridColumnState"
-            data-testid="e2eScreenshotTarget"
-            kbqAgGridTheme
-            animateRows="false"
-            [kbqAgGridColumnState]="stateKey"
-            [kbqAgGridColumnStateStore]="store"
-            [rowData]="rowData()"
-            [columnDefs]="columnDefs"
-            [defaultColDef]="defaultColDef"
-        />
-    `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    template: STATE_TEMPLATE,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevColumnStateQueryParams {

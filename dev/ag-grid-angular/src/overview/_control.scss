@@ -1,0 +1,20 @@
+@mixin control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--kbq-size-s);
+    min-height: var(--kbq-size-3xl);
+    padding: 0 var(--kbq-size-m);
+    font: inherit;
+    font-weight: var(--kbq-typography-text-normal-medium-font-weight);
+    color: inherit;
+    background: var(--kbq-background-contrast-less);
+    border: 0;
+    border-radius: var(--kbq-size-border-radius);
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded='true'] {
+        background: var(--kbq-states-background-contrast-less-hover);
+    }
+}

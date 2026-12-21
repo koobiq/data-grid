@@ -1,0 +1,45 @@
+@use './control';
+
+:host {
+    display: flex;
+}
+
+.dev-panel-trigger,
+.dev-panel-close {
+    @include control.control;
+}
+
+.dev-overview-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(880px, calc(100vw - 2 * var(--kbq-size-m)));
+    max-height: min(960px, calc(100dvh - 64px));
+    background: var(--kbq-background-card);
+    border-radius: var(--kbq-size-m);
+    box-shadow: var(--kbq-shadow-popup);
+    overflow: hidden;
+}
+
+.dev-overview-panel_compact {
+    width: min(392px, calc(100vw - 2 * var(--kbq-size-m)));
+    max-height: min(520px, calc(100dvh - 64px));
+}
+
+.dev-panel-header {
+    display: flex;
+    align-items: center;
+    gap: var(--kbq-size-s);
+    padding: var(--kbq-size-s) var(--kbq-size-m) var(--kbq-size-s) var(--kbq-size-l);
+    border-bottom: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
+
+    h2 {
+        font-size: var(--kbq-typography-text-normal-font-size);
+        margin: 0 auto 0 0;
+    }
+}
+
+.dev-panel-close {
+    width: var(--kbq-size-3xl);
+    padding: 0;
+    background: transparent;
+}
