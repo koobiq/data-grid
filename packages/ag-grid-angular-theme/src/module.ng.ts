@@ -22,6 +22,7 @@ import { KbqAgGridShortcuts } from './shortcuts.ng';
 import { KbqAgGridStatusBar } from './status-bar.ng';
 import { KbqAgGridTheme } from './theme.ng';
 import { KbqAgGridToNextRowByTab } from './to-next-row-by-tab.ng';
+import { KbqAgGridTreeData } from './tree-data.ng';
 
 const COMPONENTS = [
     KbqAgGridSettingsMenu,
@@ -45,6 +46,7 @@ const COMPONENTS = [
     KbqAgGridExternalFilterState,
     KbqAgGridLoadingOverlay,
     KbqAgGridRowGroup,
+    KbqAgGridTreeData,
     KbqAgGridRowSelectionState,
     KbqAgGridRowFocusState,
     KbqAgGridLoadError

@@ -119,6 +119,9 @@ export type KbqAgGridSettingsMenuLabels = {
     /** Value of the `Columns` item. `{visible}` and `{total}` are replaced with the column counts. */
     columnsItemValue: string;
     sortItem: string;
+    /** Actions available when the grid uses `kbqAgGridTreeData`. */
+    expandAllItem?: string;
+    collapseAllItem?: string;
     sort: KbqAgGridSortMenuLabels;
 };
 
@@ -130,6 +133,8 @@ export const KBQ_AG_GRID_SETTINGS_MENU_LABELS_EN: KbqAgGridSettingsMenuLabels = 
     columnsItem: 'Columns',
     columnsItemValue: '{visible} of {total}',
     sortItem: 'Sorting',
+    expandAllItem: 'Expand all',
+    collapseAllItem: 'Collapse all',
     sort: {
         title: 'Sorting',
         searchPlaceholder: 'Column',
@@ -148,6 +153,8 @@ export const KBQ_AG_GRID_SETTINGS_MENU_LABELS_RU: KbqAgGridSettingsMenuLabels = 
     columnsItem: 'Столбцы',
     columnsItemValue: '{visible} из {total}',
     sortItem: 'Сортировка',
+    expandAllItem: 'Развернуть все',
+    collapseAllItem: 'Свернуть все',
     sort: {
         title: 'Сортировка',
         searchPlaceholder: 'Столбец',

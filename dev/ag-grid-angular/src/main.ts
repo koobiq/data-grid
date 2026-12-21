@@ -138,6 +138,10 @@ if (isDevMode()) {
                 loadComponent: async () => import('./tests/infinite-selection.ng').then((m) => m.DevInfiniteSelection)
             },
             {
+                path: 'tree-data',
+                loadComponent: async () => import('./tests/tree-data.ng').then((m) => m.DevTreeData)
+            },
+            {
                 path: 'row-group',
                 loadComponent: async () => import('./tests/row-group').then((m) => m.DevRowGroup)
             },
