@@ -1,5 +1,11 @@
 import { expect, Page, test } from '@playwright/test';
-import { isRowSelected, toggleRowSelection, waitForRowSelected } from './utils/helpers';
+import {
+    isRowSelected,
+    queryJsonReader,
+    storedJsonReader,
+    toggleRowSelection,
+    waitForRowSelected
+} from './utils/helpers';
 
 const rowSelectionStateStorageKey = 'dev-ag-grid-row-selection-state';
 const rowSelectionStateQueryParamKey = 'dev-ag-grid-row-selection-state';
@@ -8,29 +14,9 @@ const clearRowSelectionState = async (page: Page): Promise<void> => {
     await page.evaluate((key: string) => localStorage.removeItem(key), rowSelectionStateStorageKey);
 };
 
-const getRowSelectionState = async (page: Page): Promise<string[] | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, rowSelectionStateStorageKey);
-};
+const getRowSelectionState = storedJsonReader<string[]>(rowSelectionStateStorageKey);
 
-const getRowSelectionStateFromUrl = async (page: Page): Promise<string[] | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const item = new URLSearchParams(window.location.search).get(key);
-        if (!item) return null;
-
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            return JSON.parse(item);
-        } catch {
-            return null;
-        }
-    }, rowSelectionStateQueryParamKey);
-};
+const getRowSelectionStateFromUrl = queryJsonReader<string[]>(rowSelectionStateQueryParamKey);
 
 const buildStateUrl = (ids: string[]): string => {
     const encoded = encodeURIComponent(JSON.stringify(ids));

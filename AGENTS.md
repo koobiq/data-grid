@@ -46,7 +46,8 @@ npx jest <TEST_PATH_PATTERN>                    # Run specific unit tests (e.g.,
 
 # E2E Testing (Playwright)
 yarn run e2e:setup                              # Install Playwright browsers
-yarn run e2e:dev-ag-grid-angular                # Run E2E tests
+yarn run e2e:dev-ag-grid-angular                # Run development E2E tests
+E2E_PRODUCTION=1 yarn run e2e:dev-ag-grid-angular  # Run production smoke tests on port 4201
 npx playwright test <TEST_PATH_PATTERN>         # Run specific E2E tests (e.g., npx playwright test dev/ag-grid-angular/src/tests/theme.playwright-spec.ts)
 npx playwright show-report                      # Show the last E2E test report
 
@@ -81,7 +82,7 @@ dev/
 └── ag-grid-angular/                        # Demo app for development and E2E testing
     ├── public/security-incidents.json         # Row data used by the demo and the E2E components
     ├── src/main.ts                         # Application entry point and /e2e/* routes (dev mode only)
-    ├── src/overview.ng.ts                  # Showcase page (route /)
+    ├── src/overview/                       # Showcase page, grid, options and E2E navigation (route /)
     └── src/tests/                          # Playwright E2E tests
         ├── __screenshots__/*.png           # E2E test screenshots
         ├── __snapshots__/*.txt             # E2E test snapshots
@@ -138,7 +139,7 @@ Use US English for all demo and test data, including sample values, column heade
 
 `dev/ag-grid-angular` consumes the package from source. There are no yarn workspaces and the package is not in `node_modules`: its `tsconfig.json` maps `@koobiq/ag-grid-angular-theme` to `packages/ag-grid-angular-theme/index` for TypeScript and to `_index.scss` for SCSS. No package build is needed to serve the app or run E2E tests.
 
-- `/` loads `overview.ng.ts`, the public showcase deployed to https://data-grid-next.web.app by `deploy-next.yml` on every push to `main`. PRs get a temporary Firebase preview built with `--configuration=development` so that the E2E routes are included.
+- `/` loads `overview/overview.ng.ts`, the public showcase deployed to https://data-grid-next.web.app by `deploy-next.yml` on every push to `main`. PRs get a temporary Firebase preview built with `--configuration=development` so that the E2E routes are included.
 - `/e2e/<feature>` routes are added in `main.ts` only under `isDevMode()`. Each lazy-loads a `Dev<Feature>` component from `src/tests/<feature>.ng.ts`; one component per scenario (e.g. `DevColumnState` and `DevColumnStateQueryParams`), each with a minimal grid and `data-testid="e2eScreenshotTarget"` on the grid element.
 - Row data is fetched over HTTP from `public/security-incidents.json` through `devInjectRowData()`, so tests wait for `.ag-row[row-index]` before touching the grid.
 - The `/e2e/*` pages load nothing from outside the dev server (`dev-app.playwright-spec.ts` checks it): a third-party request holds up the load event every navigation waits for, and its answer can change the layout. Keep such resources, like the GitHub badge, on the overview page rather than in `index.html`.
@@ -163,6 +164,7 @@ Unit tests (Jest, `jest-preset-angular` with zone, `@testing-library/angular`'s 
 E2E tests (Playwright, `playwright.config.ts` at the repo root):
 
 - The config starts `yarn run dev:theme` itself through `webServer` (reused if already running). Do not start a server manually. One Chromium project, 1200x720 viewport, `deviceScaleFactor: 2`, reduced motion, 15 s test timeout, 2 s expect timeout.
+- `E2E_PRODUCTION=1` runs only `*.production.playwright-spec.ts` against the production configuration with a separate server. The default Docker run checks production first, then development.
 - `toHaveScreenshot('<feature>-<state>-<light|dark>.png')` writes to `__screenshots__/` with `threshold: 0`; `toMatchSnapshot('*.txt')` writes to `__snapshots__/`. Dark variants call `enableDarkTheme(page)` from `src/tests/utils/theme.ts`.
 - Screenshots are only reproducible inside the Docker image in `tools/e2e` (`linux/arm64`, the same image CI uses on `ubuntu-24.04-arm`). Never commit screenshots generated on a host OS. Alternatively, comment `/approve-snapshots` on the PR and CI regenerates and commits them.
 - The Dockerfile sets `CI=true`, so a local Docker run takes the same config branch as CI, including its `'100%'` workers. That is 4 on the CI runner, but a bigger machine starts more browsers than the Docker VM can serve, so pass `WORKERS=4` locally (`tools/e2e/docker-compose.yml` forwards it into the container). `yarn run e2e:dev-ag-grid-angular <path>` does not narrow the run: the script already passes `./dev/ag-grid-angular`, which matches every test. Use `yarn playwright test <path>`.

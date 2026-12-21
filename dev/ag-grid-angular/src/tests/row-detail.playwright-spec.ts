@@ -1,4 +1,5 @@
 import { expect, JSHandle, Locator, Page, test } from '@playwright/test';
+import { queryJsonReader, storedJsonReader } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
@@ -155,29 +156,9 @@ const getGapBelow = async (page: Page, rowIndex: number): Promise<number> => {
 
 const STATE_KEY = 'dev-ag-grid-row-detail-state';
 
-const getStoredState = async (page: Page): Promise<string[] | null> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
+const getStoredState = storedJsonReader<string[]>(STATE_KEY);
 
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, STATE_KEY);
-
-const getStateFromUrl = async (page: Page): Promise<string[] | null> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    page.evaluate((key) => {
-        const item = new URLSearchParams(window.location.search).get(key);
-
-        if (!item) return null;
-
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            return JSON.parse(item);
-        } catch {
-            return null;
-        }
-    }, STATE_KEY);
+const getStateFromUrl = queryJsonReader<string[]>(STATE_KEY);
 
 const buildStateUrl = (ids: string[]): string =>
     `/e2e/row-detail-state-query-params?${STATE_KEY}=${encodeURIComponent(JSON.stringify(ids))}`;

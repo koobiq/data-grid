@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { GridApi } from 'ag-grid-community';
 import type { DevRowData } from '../row-data';
 import { getAgGridApi } from './utils/api';
+import { waitForRows } from './utils/helpers';
 
 test.describe('Dev app', () => {
     // A third-party request holds up the load event every navigation waits for, and its answer can change the page.
@@ -17,7 +18,7 @@ test.describe('Dev app', () => {
         });
 
         await page.goto('/e2e/theme');
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
 
         expect(external).toEqual([]);
     });
@@ -152,6 +153,102 @@ test('the gray trash button removes the hovered incident', async ({ page }) => {
     expect(await (await getAgGridApi(page)).evaluate((grid, key) => grid.getRowNode(key!)?.id, id)).toBeUndefined();
 });
 
+test('E2E routes filter by path and open the selected grid', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const trigger = page.getByRole('button', { name: 'E2E routes' });
+    const panel = page.getByRole('dialog', { name: 'E2E routes' });
+    const search = panel.getByRole('searchbox');
+    await trigger.press('Enter');
+    await expect(search).toBeFocused();
+    await search.fill('no such route');
+    await expect(panel.getByRole('status')).toHaveText('No matching routes');
+    await search.fill('Column State');
+    await expect(panel.getByRole('link')).toHaveText(['/e2e/column-state', '/e2e/column-state-query-params']);
+    await search.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/e2e/column-state');
+    await expect(page.locator('.ag-row[row-index]').first()).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+});
+
+test('E2E routes share the header with Options and restore focus on Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 500 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const options = page.getByRole('button', { name: 'Options', exact: true });
+    const trigger = page.getByRole('button', { name: 'E2E routes', exact: true });
+    const panel = page.getByRole('dialog', { name: 'E2E routes' });
+    const search = panel.getByRole('searchbox');
+    const lightTheme = page.getByRole('checkbox', { name: 'Light Theme' });
+    await options.click();
+    await lightTheme.uncheck();
+    await trigger.click();
+    await expect(options).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await expect(panel).toHaveCSS('color-scheme', 'dark');
+    await search.fill('theme');
+    await expect(panel.getByRole('link')).toHaveText([
+        '/e2e/theme',
+        '/e2e/theme-narrow-columns',
+        '/e2e/theme-pinned-columns'
+    ]);
+    await search.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await expect(search).toHaveValue('');
+    await expect(panel.getByRole('link', { name: '/e2e/column-state', exact: true })).toBeVisible();
+    await options.click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Close options' })).toBeFocused();
+    await expect(lightTheme).not.toBeChecked();
+});
+
+test('E2E routes keep focus inside the panel when rows arrive after a heading click', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'E2E routes' });
+    const panel = page.getByRole('dialog', { name: 'E2E routes' });
+    await page.route('**/security-incidents.json', async (route) => {
+        await panel.getByRole('heading').click();
+        await route.continue();
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await trigger.click();
+    await expect(page.getByText('Selected: 2', { exact: true })).toBeVisible();
+    await expect(panel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+});
+
+test('a blurred search keeps the grid from taking focus and Escape returns to the trigger', async ({ page }) => {
+    await page.route('**/security-incidents.json', async (route) => {
+        await page.getByRole('searchbox').blur();
+        await route.continue();
+    });
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const trigger = page.getByRole('button', { name: 'E2E routes' });
+    await trigger.click();
+    await expect(page.getByText('Selected: 2', { exact: true })).toBeVisible();
+    await expect(page.locator('.ag-cell-focus')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(trigger).toBeFocused();
+});
+
+test('the E2E close button highlights on hover and restores focus', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const trigger = page.getByRole('button', { name: 'E2E routes', exact: true });
+    await trigger.click();
+    const close = page.getByRole('button', { name: 'Close E2E routes' });
+    const background = await close.evaluate((button) => getComputedStyle(button).backgroundColor);
+    await close.hover();
+    await expect(close).not.toHaveCSS('background-color', background);
+    await close.click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(trigger).toBeFocused();
+});
+
 test('demo options retain focus when the first rows arrive', async ({ page }) => {
     const close = page.getByRole('button', { name: 'Close options' });
     await page.route('**/security-incidents.json', async (route) => {
@@ -167,7 +264,7 @@ test('demo options retain focus when the first rows arrive', async ({ page }) =>
 
 test('demo options wrap focus through the last collapsed group', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
     await page.getByRole('button', { name: 'Options', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Demo options' });
     const first = panel.getByRole('button', { name: 'Reset all' });
@@ -181,7 +278,7 @@ test('demo options wrap focus through the last collapsed group', async ({ page }
 
 test('demo options keep the grid in place and return focus on Escape', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
     const grid = page.getByTestId('e2eScreenshotTarget');
     const before = await grid.boundingBox();
     const trigger = page.getByRole('button', { name: 'Options', exact: true });
@@ -212,7 +309,8 @@ test('demo options keep the grid in place and return focus on Escape', async ({ 
 test('demo options explain and preserve dependent controls on a narrow screen', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 500 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Options', exact: true }).click();
+    const trigger = page.getByRole('button', { name: 'Options', exact: true });
+    await trigger.click();
     const panel = page.getByRole('dialog', { name: 'Demo options' });
     await expect(panel).toBeInViewport({ ratio: 1 });
     const filters = panel.getByText('Filtering, sorting and pagination');
@@ -241,11 +339,12 @@ test('demo options explain and preserve dependent controls on a narrow screen', 
     await expect(format).toHaveValue('json');
     await panel.getByRole('button', { name: 'Close options' }).click();
     await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
 });
 
 test('Reset all restores the page size when pagination is enabled again', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
     const trigger = page.getByRole('button', { name: 'Options', exact: true });
     const panel = page.getByRole('dialog', { name: 'Demo options' });
     const pagination = panel.getByRole('checkbox', { name: 'Pagination', exact: true });
@@ -286,7 +385,7 @@ test('Reset all restores the demo controls and clears both saved states without 
     });
 
     await page.goto('/?keep=yes', { waitUntil: 'domcontentloaded' });
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
     const defaults = await (await getAgGridApi(page)).evaluate((grid) => grid.getColumnState());
 
     await page.goto(`/?${params.toString()}`, { waitUntil: 'domcontentloaded' });
@@ -328,14 +427,14 @@ test('Reset all restores the demo controls and clears both saved states without 
     );
     await expect(page).toHaveURL('/?keep=yes');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
     await expect(page).toHaveURL('/?keep=yes');
     expect(await (await getAgGridApi(page)).evaluate((grid) => grid.getColumnState())).toEqual(defaults);
 });
 
 test('the demo saves new column widths after Reset all', async ({ page }) => {
     await page.goto('/?keep=yes', { waitUntil: 'domcontentloaded' });
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
     const api = await getAgGridApi(page);
     await page.getByRole('button', { name: 'Options', exact: true }).click();
     await page.getByRole('button', { name: 'Reset all' }).click();
@@ -367,7 +466,7 @@ for (const target of ['columns', 'filters']) {
             })
         });
         await page.goto(`/?${params.toString()}`, { waitUntil: 'domcontentloaded' });
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await page.getByRole('button', { name: 'Options', exact: true }).click();
         await page.getByRole('button', { name: `Reset ${target}` }).click();
         params.delete(target === 'columns' ? 'dev-ag-grid-column-state' : 'dev-ag-grid-filter-state');

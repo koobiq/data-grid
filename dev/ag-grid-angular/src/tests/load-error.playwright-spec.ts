@@ -1,5 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { getAgGridApi } from './utils/api';
+import { waitForRows } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
@@ -21,7 +22,7 @@ const readNetworkRequests = async (page: Page): Promise<number> => {
 
 /** Scrolls page by page until the demo datasource fails; every second request does. */
 const scrollUntilError = async (page: Page): Promise<void> => {
-    await page.locator('.ag-row[row-index]').first().waitFor();
+    await waitForRows(page);
 
     await expect(async () => {
         await scrollToBottom(page);
@@ -59,7 +60,7 @@ test.describe('KbqAgGridSkeletonSelectionCellComponent', () => {
 test.describe('KbqAgGridLoadError', () => {
     test('shows a skeleton row while the next page is loading', async ({ page }) => {
         await page.goto('/e2e/load-error');
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await scrollToBottom(page);
 
         await expect(getSkeletonCell(page).first()).toBeVisible();

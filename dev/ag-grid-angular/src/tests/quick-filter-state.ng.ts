@@ -38,18 +38,7 @@ const STATE_KEY = 'dev-ag-grid-quick-filter-state';
             [(kbqAgGridQuickFilterStateValue)]="filterText"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevQuickFilterState {
@@ -84,18 +73,7 @@ export class DevQuickFilterState {
             [(kbqAgGridQuickFilterStateValue)]="filterText"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevQuickFilterStateQueryParams {

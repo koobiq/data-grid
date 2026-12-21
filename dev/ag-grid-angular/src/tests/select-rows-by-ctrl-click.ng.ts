@@ -3,18 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { KbqAgGridThemeModule } from '@koobiq/ag-grid-angular-theme';
 import { AgGridModule } from 'ag-grid-angular';
 import { AllCommunityModule, ColDef, ModuleRegistry, RowSelectionOptions } from 'ag-grid-community';
-import { devIncidentColumns, devInjectRowData } from '../row-data';
+import { devCompactIncidentColumns, devInjectRowData } from '../row-data';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
-const COLUMN_DEFS: ColDef[] = devIncidentColumns(
-    'title',
-    'riskScore',
-    'severity',
-    'status',
-    'detectedOn',
-    'attackType'
-);
+const COLUMN_DEFS: ColDef[] = devCompactIncidentColumns();
 
 const ROW_SELECTION: RowSelectionOptions = {
     mode: 'multiRow',
@@ -41,18 +34,7 @@ const ROW_SELECTION: RowSelectionOptions = {
             [rowSelection]="rowSelection"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-            padding: var(--kbq-size-m);
-        }
-
-        ag-grid-angular {
-            height: 100%;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-padded' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevSelectRowsByCtrlClick {

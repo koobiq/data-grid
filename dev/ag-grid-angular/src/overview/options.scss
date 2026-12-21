@@ -1,60 +1,8 @@
-.dev-options-trigger,
-.dev-options button,
-.dev-options select {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--kbq-size-s);
-    min-height: var(--kbq-size-3xl);
-    padding: 0 var(--kbq-size-m);
-    font: inherit;
-    font-weight: var(--kbq-typography-text-normal-medium-font-weight);
-    color: inherit;
-    background: var(--kbq-background-contrast-less);
-    border: 0;
-    border-radius: var(--kbq-size-border-radius);
-    cursor: pointer;
-}
+@use './control';
 
-.dev-options-trigger:hover,
-.dev-options-trigger[aria-expanded='true'],
-.dev-options button:hover,
-.dev-options select:hover {
-    background: var(--kbq-states-background-contrast-less-hover);
-}
-
-.dev-options {
-    display: flex;
-    flex-direction: column;
-    width: min(880px, calc(100vw - 2 * var(--kbq-size-m)));
-    max-height: min(960px, calc(100dvh - 64px));
-    background: var(--kbq-background-card);
-    border-radius: var(--kbq-size-m);
-    box-shadow: var(--kbq-shadow-popup);
-    overflow: hidden;
-}
-
-.dev-options_dark {
-    color-scheme: dark;
-}
-
-.dev-options-header {
-    display: flex;
-    align-items: center;
-    gap: var(--kbq-size-s);
-    padding: var(--kbq-size-s) var(--kbq-size-m) var(--kbq-size-s) var(--kbq-size-l);
-    border-bottom: var(--kbq-size-border-width) solid var(--kbq-line-contrast-less);
-
-    h2 {
-        font-size: var(--kbq-typography-text-normal-font-size);
-        margin: 0 auto 0 0;
-    }
-
-    .dev-options-close {
-        width: var(--kbq-size-3xl);
-        padding: 0;
-        background: transparent;
-    }
+button,
+select {
+    @include control.control;
 }
 
 .dev-options-body {

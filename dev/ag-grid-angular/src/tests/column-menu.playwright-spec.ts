@@ -1,5 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { getAgGridApi } from './utils/api';
+import { drag, waitForRows } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 // DevColumnMenu uses KBQ_AG_GRID_COLUMN_MENU_LABELS_EN
@@ -20,28 +21,6 @@ const getRow = (section: Locator, columnName: string): Locator =>
 const getDragHandle = (section: Locator, rowIndex: number): Locator =>
     section.locator('.kbq-column-menu-row').nth(rowIndex).locator('.kbq-column-menu-drag-handle');
 
-/** CDK DragDrop uses pointer events — manual mouse simulation is required. */
-const drag = async (page: Page, source: Locator, target: Locator): Promise<void> => {
-    const from = await source.boundingBox();
-    const to = await target.boundingBox();
-    if (!from || !to) throw new Error('Bounding box not found');
-
-    const srcX = from.x + from.width / 2;
-    const srcY = from.y + from.height / 2;
-    const tgtX = to.x + to.width / 2;
-    const tgtY = to.y + to.height / 2;
-
-    await page.mouse.move(srcX, srcY);
-    await page.mouse.down();
-    await page.mouse.move(srcX, srcY - 10); // past CDK's 5-px drag-start threshold
-    // eslint-disable-next-line playwright/no-wait-for-timeout
-    await page.waitForTimeout(100);
-    await page.mouse.move(tgtX, tgtY, { steps: 50 }); // slow enough for CDK to register each position
-    // eslint-disable-next-line playwright/no-wait-for-timeout
-    await page.waitForTimeout(150); // hold so CDK registers the active drop list
-    await page.mouse.up();
-};
-
 const getHeaderCellLeft = async (page: Page, colId: string): Promise<number> =>
     page.locator(`.ag-header-cell[col-id="${colId}"]`).evaluate((el: Element) => el.getBoundingClientRect().left);
 
@@ -51,8 +30,7 @@ test.describe('KbqAgGridColumnMenu', () => {
         await page.setViewportSize({ width: 768, height: 700 });
         await page.goto('/e2e/column-menu');
         const api = await getAgGridApi(page);
-        // Wait for row data to load via HTTP before manipulating grid state.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
         await api.evaluate((gridApi) => {
             gridApi.setColumnsPinned(['title'], 'left');
             gridApi.setColumnsVisible(

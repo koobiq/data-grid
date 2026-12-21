@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { ColumnState } from 'ag-grid-community';
 import { getAgGridApi } from './utils/api';
+import { queryJsonReader, storedJsonReader, waitForRows } from './utils/helpers';
 
 const columnStateStorageKey = 'dev-ag-grid-column-state';
 const columnStateQueryParamKey = 'dev-ag-grid-column-state';
@@ -11,46 +12,29 @@ const setColumnsVisible = async (page: Page, colIds: string[], visible: boolean)
         visible
     });
 
+const resizeTitleColumn = async (page: Page): Promise<void> => {
+    const resizer = page.locator('.ag-header-cell[col-id="title"] .ag-header-cell-resize');
+    const bounds = await resizer.boundingBox();
+
+    expect(bounds).not.toBeNull();
+
+    await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bounds!.x + bounds!.width / 2 + 60, bounds!.y);
+    await page.mouse.up();
+};
+
 const clearColumnState = async (page: Page): Promise<void> => {
     await page.evaluate((key: string) => localStorage.removeItem(key), columnStateStorageKey);
 };
 
-const getColumnState = async (page: Page): Promise<ColumnState[] | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, columnStateStorageKey);
-};
+const getColumnState = storedJsonReader<ColumnState[]>(columnStateStorageKey);
 
-const getColumnStateFromUrl = async (page: Page): Promise<ColumnState[] | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const item = new URLSearchParams(window.location.search).get(key);
-        if (!item) return null;
-
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            return JSON.parse(item);
-        } catch {
-            return null;
-        }
-    }, columnStateQueryParamKey);
-};
+const getColumnStateFromUrl = queryJsonReader<ColumnState[]>(columnStateQueryParamKey);
 
 const buildStateUrl = (state: object[]): string => {
     const encoded = encodeURIComponent(JSON.stringify(state));
     return `/e2e/column-state-query-params?${columnStateQueryParamKey}=${encoded}`;
-};
-
-/**
- * Waits for the grid to render its rows, which come over HTTP. Without it an assertion after a navigation shares its
- * timeout with loading the app, and `toBeHidden` passes before the grid exists. The column state may be restored
- * after the rows, so keep the assertions that follow it retrying.
- */
-const waitForRows = async (page: Page): Promise<void> => {
-    await page.locator('.ag-row[row-index]').first().waitFor();
 };
 
 test.describe('KbqAgGridColumnState', () => {
@@ -82,17 +66,9 @@ test.describe('KbqAgGridColumnState', () => {
             await clearColumnState(page);
 
             const headerCell = page.locator('.ag-header-cell[col-id="title"]');
-            const resizer = headerCell.locator('.ag-header-cell-resize');
 
             const initialWidth = await headerCell.evaluate((el: Element) => el.getBoundingClientRect().width);
-            const bounds = await resizer.boundingBox();
-
-            expect(bounds).not.toBeNull();
-
-            await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(bounds!.x + bounds!.width / 2 + 60, bounds!.y);
-            await page.mouse.up();
+            await resizeTitleColumn(page);
 
             await expect
                 .poll(async () => {
@@ -106,15 +82,7 @@ test.describe('KbqAgGridColumnState', () => {
             await page.goto('/e2e/column-state');
             await clearColumnState(page);
 
-            const resizer = page.locator('.ag-header-cell[col-id="title"] .ag-header-cell-resize');
-            const bounds = await resizer.boundingBox();
-
-            expect(bounds).not.toBeNull();
-
-            await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(bounds!.x + bounds!.width / 2 + 60, bounds!.y);
-            await page.mouse.up();
+            await resizeTitleColumn(page);
 
             const widthBeforeReload = await page
                 .locator('.ag-header-cell[col-id="title"]')
@@ -265,17 +233,9 @@ test.describe('KbqAgGridColumnState', () => {
             await page.goto('/e2e/column-state-query-params');
 
             const headerCell = page.locator('.ag-header-cell[col-id="title"]');
-            const resizer = headerCell.locator('.ag-header-cell-resize');
 
             const initialWidth = await headerCell.evaluate((el: Element) => el.getBoundingClientRect().width);
-            const bounds = await resizer.boundingBox();
-
-            expect(bounds).not.toBeNull();
-
-            await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(bounds!.x + bounds!.width / 2 + 60, bounds!.y);
-            await page.mouse.up();
+            await resizeTitleColumn(page);
 
             await expect
                 .poll(async () => {
@@ -288,15 +248,7 @@ test.describe('KbqAgGridColumnState', () => {
         test('restores column width from URL on page reload', async ({ page }) => {
             await page.goto('/e2e/column-state-query-params');
 
-            const resizer = page.locator('.ag-header-cell[col-id="title"] .ag-header-cell-resize');
-            const bounds = await resizer.boundingBox();
-
-            expect(bounds).not.toBeNull();
-
-            await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(bounds!.x + bounds!.width / 2 + 60, bounds!.y);
-            await page.mouse.up();
+            await resizeTitleColumn(page);
 
             const widthBeforeReload = await page
                 .locator('.ag-header-cell[col-id="title"]')

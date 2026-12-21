@@ -65,18 +65,7 @@ const PAGE_STYLES = `
             [pagination]="false"
         />
     `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-            padding: var(--kbq-size-m);
-        }
-
-        ag-grid-angular {
-            height: 100%;
-            max-width: 2036px;
-        }
-    `,
+    host: { class: 'dev-grid-padded' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevTheme {

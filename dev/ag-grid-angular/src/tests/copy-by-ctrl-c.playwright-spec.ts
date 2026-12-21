@@ -9,8 +9,11 @@ const setClipboardText = async (page: Page, text: string): Promise<void> => {
 const getClipboardText = async (page: Page): Promise<string> => {
     return page.evaluate(async () => navigator.clipboard.readText());
 };
-const clearClipboard = async (page: Page): Promise<void> => {
+const openCopyExample = async (page: Page, format = 'tsv'): Promise<void> => {
+    await page.goto('/e2e/copy-by-ctrl-c');
     await setClipboardText(page, '');
+    // Leave the initial selection untouched to exercise the default TSV format.
+    if (format !== 'tsv') await getCopyFormatSelect(page).selectOption(format);
 };
 const pressCtrlC = async (page: Page): Promise<void> => page.keyboard.press('ControlOrMeta+c');
 
@@ -18,65 +21,35 @@ test.describe('KbqAgGridCopyByCtrlC', () => {
     test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
     test('does not copy when no rows are selected', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
+        await openCopyExample(page);
         await setClipboardText(page, 'test');
         await getCell(page, 0, 'title').focus();
         await pressCtrlC(page);
         expect(await getClipboardText(page)).toBe('test');
     });
 
-    test('copies selected rows in TSV format by default', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
-        await toggleRowSelection(page, 2);
-        await toggleRowSelection(page, 4);
-        await toggleRowSelection(page, 5);
-        await toggleRowSelection(page, 7);
-        // Wait for AG Grid to apply selection state before reading it in the copy handler.
-        await waitForRowSelected(page, 7);
-        await getCell(page, 4, 'title').focus();
-        await pressCtrlC(page);
-        await expect.poll(async () => getClipboardText(page)).not.toBe('');
-        expect(await getClipboardText(page)).toMatchSnapshot('selected-rows-tsv.txt');
-    });
-
-    test('copies selected rows in CSV', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
-        await getCopyFormatSelect(page).selectOption('csv');
-        await toggleRowSelection(page, 2);
-        await toggleRowSelection(page, 4);
-        await toggleRowSelection(page, 5);
-        await toggleRowSelection(page, 7);
-        // Wait for AG Grid to apply selection state before reading it in the copy handler.
-        await waitForRowSelected(page, 7);
-        await getCell(page, 4, 'title').focus();
-        await pressCtrlC(page);
-        await expect.poll(async () => getClipboardText(page)).not.toBe('');
-        expect(await getClipboardText(page)).toMatchSnapshot('selected-rows-csv.txt');
-    });
-
-    test('copies selected rows in JSON', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
-        await getCopyFormatSelect(page).selectOption('json');
-        await toggleRowSelection(page, 2);
-        await toggleRowSelection(page, 4);
-        await toggleRowSelection(page, 5);
-        await toggleRowSelection(page, 7);
-        // Wait for AG Grid to apply selection state before reading it in the copy handler.
-        await waitForRowSelected(page, 7);
-        await getCell(page, 4, 'title').focus();
-        await pressCtrlC(page);
-        await expect.poll(async () => getClipboardText(page)).not.toBe('');
-        expect(await getClipboardText(page)).toMatchSnapshot('selected-rows-json.txt');
-    });
+    for (const [format, description] of [
+        ['tsv', 'TSV format by default'],
+        ['csv', 'CSV'],
+        ['json', 'JSON']
+    ] as const) {
+        test(`copies selected rows in ${description}`, async ({ page }) => {
+            await openCopyExample(page, format);
+            await toggleRowSelection(page, 2);
+            await toggleRowSelection(page, 4);
+            await toggleRowSelection(page, 5);
+            await toggleRowSelection(page, 7);
+            // Wait for AG Grid to apply selection state before reading it in the copy handler.
+            await waitForRowSelected(page, 7);
+            await getCell(page, 4, 'title').focus();
+            await pressCtrlC(page);
+            await expect.poll(async () => getClipboardText(page)).not.toBe('');
+            expect(await getClipboardText(page)).toMatchSnapshot(`selected-rows-${format}.txt`);
+        });
+    }
 
     test('copies selected rows in custom format', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
-        await getCopyFormatSelect(page).selectOption('custom');
+        await openCopyExample(page, 'custom');
         await toggleRowSelection(page, 8);
         await toggleRowSelection(page, 9);
         // Wait for AG Grid to apply selection state before reading it in the copy handler.
@@ -89,16 +62,14 @@ test.describe('KbqAgGridCopyByCtrlC', () => {
     });
 
     test('does not copy when text is selected on the page', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
+        await openCopyExample(page);
         await getCell(page, 4, 'title').click({ clickCount: 3 }); // Selects the cell text
         await pressCtrlC(page);
         expect(await getClipboardText(page)).toMatch('Unexpected administrator sign-in');
     });
 
     test('does not copy when directive is disabled', async ({ page }) => {
-        await page.goto('/e2e/copy-by-ctrl-c');
-        await clearClipboard(page);
+        await openCopyExample(page);
         await getCopyByCtrlCToggle(page).evaluate((label: HTMLLabelElement) => label.click());
         await getCell(page, 4, 'title').focus();
         await pressCtrlC(page);

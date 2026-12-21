@@ -15,47 +15,38 @@ const COLUMN_DEFS: ColDef[] = devIncidentColumns('title', 'attackType', 'riskSco
 
 const STATE_KEY = 'dev-ag-grid-external-filter-state';
 
+const STATE_TEMPLATE = `
+    <div class="dev-toolbar">
+        <select data-testid="e2eAttackTypeSelect" [(ngModel)]="filterValue">
+            <option value="" [selected]="!filterValue()">All attack types</option>
+            @for (attackType of attackTypes(); track attackType) {
+                <option [value]="attackType" [selected]="filterValue() === attackType">{{ attackType }}</option>
+            }
+        </select>
+        <button type="button" data-testid="e2eResetExternalFilterState" (click)="filterState.reset()">
+            Reset state
+        </button>
+    </div>
+    <ag-grid-angular
+        #filterState="kbqAgGridExternalFilterState"
+        data-testid="e2eScreenshotTarget"
+        kbqAgGridTheme
+        animateRows="false"
+        [kbqAgGridExternalFilterState]="stateKey"
+        [kbqAgGridExternalFilterStateStore]="store"
+        [kbqAgGridExternalFilterStatePass]="filterPass"
+        [rowData]="rowData()"
+        [columnDefs]="columnDefs"
+        [(kbqAgGridExternalFilterStateValue)]="filterValue"
+    />
+`;
+
 @Component({
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule, FormsModule],
     selector: 'dev-external-filter-state',
-    template: `
-        <div class="dev-toolbar">
-            <select data-testid="e2eAttackTypeSelect" [(ngModel)]="filterValue">
-                <option value="" [selected]="!filterValue()">All attack types</option>
-                @for (attackType of attackTypes(); track attackType) {
-                    <option [value]="attackType" [selected]="filterValue() === attackType">{{ attackType }}</option>
-                }
-            </select>
-            <button type="button" data-testid="e2eResetExternalFilterState" (click)="filterState.reset()">
-                Reset state
-            </button>
-        </div>
-        <ag-grid-angular
-            #filterState="kbqAgGridExternalFilterState"
-            data-testid="e2eScreenshotTarget"
-            kbqAgGridTheme
-            animateRows="false"
-            [kbqAgGridExternalFilterState]="stateKey"
-            [kbqAgGridExternalFilterStateStore]="store"
-            [kbqAgGridExternalFilterStatePass]="filterPass"
-            [rowData]="rowData()"
-            [columnDefs]="columnDefs"
-            [(kbqAgGridExternalFilterStateValue)]="filterValue"
-        />
-    `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    template: STATE_TEMPLATE,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevExternalFilterState {
@@ -72,43 +63,8 @@ export class DevExternalFilterState {
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule, FormsModule],
     selector: 'dev-external-filter-state-query-params',
-    template: `
-        <div class="dev-toolbar">
-            <select data-testid="e2eAttackTypeSelect" [(ngModel)]="filterValue">
-                <option value="" [selected]="!filterValue()">All attack types</option>
-                @for (attackType of attackTypes(); track attackType) {
-                    <option [value]="attackType" [selected]="filterValue() === attackType">{{ attackType }}</option>
-                }
-            </select>
-            <button type="button" data-testid="e2eResetExternalFilterState" (click)="filterState.reset()">
-                Reset state
-            </button>
-        </div>
-        <ag-grid-angular
-            #filterState="kbqAgGridExternalFilterState"
-            data-testid="e2eScreenshotTarget"
-            kbqAgGridTheme
-            animateRows="false"
-            [kbqAgGridExternalFilterState]="stateKey"
-            [kbqAgGridExternalFilterStateStore]="store"
-            [kbqAgGridExternalFilterStatePass]="filterPass"
-            [rowData]="rowData()"
-            [columnDefs]="columnDefs"
-            [(kbqAgGridExternalFilterStateValue)]="filterValue"
-        />
-    `,
-    styles: `
-        :host {
-            display: flex;
-            flex-direction: column;
-        }
-
-        ag-grid-angular {
-            flex: 1;
-            min-height: 0;
-            max-width: 2036px;
-        }
-    `,
+    template: STATE_TEMPLATE,
+    host: { class: 'dev-grid-fill' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevExternalFilterStateQueryParams {

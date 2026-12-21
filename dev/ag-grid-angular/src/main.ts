@@ -8,7 +8,7 @@ import { DevApp } from './app.ng';
 const routes: Routes = [
     {
         path: '',
-        loadComponent: async () => import('./overview.ng').then((m) => m.DevOverview)
+        loadComponent: async () => import('./overview/overview.ng').then((m) => m.DevOverview)
     }
 ];
 

@@ -1,6 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { getAgGridApi } from './utils/api';
-import { getCell } from './utils/helpers';
+import { getCell, waitForRows } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 /** The row the editors open in: the rows around it show the same values as plain cell text to compare against. */
@@ -65,8 +65,7 @@ test.describe('KbqAgGridTheme cell editors', () => {
     test.beforeEach(async ({ page }) => {
         await page.setViewportSize({ width: 1000, height: 360 });
         await page.goto('/e2e/cell-editors');
-        // Wait for row data to load via HTTP before starting an editor.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
     });
 
     // The browser resets the letter spacing and the font features of a form control instead of letting it inherit

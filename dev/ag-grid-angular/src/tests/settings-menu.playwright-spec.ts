@@ -1,5 +1,6 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { getAgGridApi } from './utils/api';
+import { drag, waitForRows } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
 // DevSettingsMenu uses KBQ_AG_GRID_SETTINGS_MENU_LABELS_EN
@@ -45,33 +46,10 @@ const getSortState = async (
     );
 };
 
-/** CDK DragDrop uses pointer events — manual mouse simulation is required. */
-const drag = async (page: Page, source: Locator, target: Locator): Promise<void> => {
-    const from = await source.boundingBox();
-    const to = await target.boundingBox();
-    if (!from || !to) throw new Error('Bounding box not found');
-
-    const srcX = from.x + from.width / 2;
-    const srcY = from.y + from.height / 2;
-    const tgtX = to.x + to.width / 2;
-    const tgtY = to.y + to.height / 2;
-
-    await page.mouse.move(srcX, srcY);
-    await page.mouse.down();
-    await page.mouse.move(srcX, srcY - 10); // past CDK's 5-px drag-start threshold
-    // eslint-disable-next-line playwright/no-wait-for-timeout
-    await page.waitForTimeout(100);
-    await page.mouse.move(tgtX, tgtY, { steps: 50 }); // slow enough for CDK to register each position
-    // eslint-disable-next-line playwright/no-wait-for-timeout
-    await page.waitForTimeout(150); // hold so CDK registers the active drop list
-    await page.mouse.up();
-};
-
 test.describe('KbqAgGridSettingsMenu', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/e2e/settings-menu');
-        // Wait for row data to load via HTTP before manipulating grid state.
-        await page.locator('.ag-row[row-index]').first().waitFor();
+        await waitForRows(page);
     });
 
     // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`

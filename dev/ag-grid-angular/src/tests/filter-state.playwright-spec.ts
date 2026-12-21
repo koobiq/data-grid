@@ -1,5 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { FilterModel } from 'ag-grid-community';
+import { queryJsonReader, storedJsonReader } from './utils/helpers';
 
 const filterStateStorageKey = 'dev-ag-grid-filter-state';
 const filterStateQueryParamKey = 'dev-ag-grid-filter-state';
@@ -11,30 +12,9 @@ const clearFilterState = async (page: Page): Promise<void> => {
     await page.evaluate((key: string) => localStorage.removeItem(key), filterStateStorageKey);
 };
 
-const getFilterStateFromLocalStorage = async (page: Page): Promise<FilterModel | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, filterStateStorageKey);
-};
+const getFilterStateFromLocalStorage = storedJsonReader<FilterModel>(filterStateStorageKey);
 
-const getFilterStateFromUrl = async (page: Page): Promise<FilterModel | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const item = new URLSearchParams(window.location.search).get(key);
-
-        if (!item) return null;
-
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            return JSON.parse(item);
-        } catch {
-            return null;
-        }
-    }, filterStateQueryParamKey);
-};
+const getFilterStateFromUrl = queryJsonReader<FilterModel>(filterStateQueryParamKey);
 
 const buildFilterUrl = (model: object): string => {
     const encoded = encodeURIComponent(JSON.stringify(model));

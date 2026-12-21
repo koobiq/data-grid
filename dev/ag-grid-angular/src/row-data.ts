@@ -2,6 +2,12 @@ import { formatDate } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, Signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import {
+    KbqAgGridCopyFormatter,
+    kbqAgGridCopyFormatterCsv,
+    kbqAgGridCopyFormatterJson,
+    kbqAgGridCopyFormatterTsv
+} from '@koobiq/ag-grid-angular-theme';
 import { ColDef, IDatasource, IGetRowsParams } from 'ag-grid-community';
 import { catchError, of, shareReplay } from 'rxjs';
 
@@ -83,6 +89,30 @@ export function devIncidentColumn(
 /** Builds the columns a scenario needs, in its display order. */
 export function devIncidentColumns(...fields: (keyof DevRowData)[]): ColDef<DevRowData>[] {
     return fields.map(devIncidentColumn);
+}
+
+/** Formats available for copying the selected incidents in the demo and the shortcut fixture. */
+export const DEV_COPY_FORMAT_OPTIONS = ['tsv', 'csv', 'json', 'custom'] as const;
+
+/** Resolve the selected clipboard format, including the demo's custom row count. */
+export function devCopyFormatter(format: (typeof DEV_COPY_FORMAT_OPTIONS)[number]): KbqAgGridCopyFormatter | undefined {
+    switch (format) {
+        case 'custom':
+            return (api) => `Custom Copy Formatter Output. Selected Nodes: ${api.getSelectedNodes().length}.`;
+        case 'csv':
+            return kbqAgGridCopyFormatterCsv;
+        case 'json':
+            return kbqAgGridCopyFormatterJson;
+        case 'tsv':
+            return kbqAgGridCopyFormatterTsv;
+        default:
+            return undefined;
+    }
+}
+
+/** Build a fresh set of columns for the compact incident grids. */
+export function devCompactIncidentColumns(): ColDef<DevRowData>[] {
+    return devIncidentColumns('title', 'riskScore', 'severity', 'status', 'detectedOn', 'attackType');
 }
 
 /** Full-width column set used by the clipboard, persistence, export and overlay examples. */

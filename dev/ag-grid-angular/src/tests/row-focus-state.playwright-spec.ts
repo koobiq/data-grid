@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { getCell, isCellFocused } from './utils/helpers';
+import { getCell, isCellFocused, queryJsonReader, storedJsonReader } from './utils/helpers';
 
 const rowFocusStateStorageKey = 'dev-ag-grid-row-focus-state';
 const rowFocusStateQueryParamKey = 'dev-ag-grid-row-focus-state';
@@ -10,29 +10,9 @@ const clearRowFocusState = async (page: Page): Promise<void> => {
     await page.evaluate((key: string) => localStorage.removeItem(key), rowFocusStateStorageKey);
 };
 
-const getRowFocusState = async (page: Page): Promise<StoredRowFocusState | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const stored = localStorage.getItem(key);
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        return stored ? JSON.parse(stored) : null;
-    }, rowFocusStateStorageKey);
-};
+const getRowFocusState = storedJsonReader<StoredRowFocusState>(rowFocusStateStorageKey);
 
-const getRowFocusStateFromUrl = async (page: Page): Promise<StoredRowFocusState | null> => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return page.evaluate((key) => {
-        const item = new URLSearchParams(window.location.search).get(key);
-        if (!item) return null;
-
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            return JSON.parse(item);
-        } catch {
-            return null;
-        }
-    }, rowFocusStateQueryParamKey);
-};
+const getRowFocusStateFromUrl = queryJsonReader<StoredRowFocusState>(rowFocusStateQueryParamKey);
 
 const buildStateUrl = (state: StoredRowFocusState): string => {
     const encoded = encodeURIComponent(JSON.stringify(state));

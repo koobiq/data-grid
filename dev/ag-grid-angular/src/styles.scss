@@ -56,3 +56,32 @@ dev-root > :not(router-outlet) {
     flex: 1;
     min-height: 0;
 }
+
+.kbq-dark .dev-overview-panel {
+    color-scheme: dark;
+}
+
+.dev-grid-fill,
+.dev-grid-padded {
+    display: flex;
+    flex-direction: column;
+}
+
+.dev-grid-fill > ag-grid-angular {
+    flex: 1;
+    min-height: 0;
+    max-width: 2036px;
+}
+
+.dev-grid-with-gap {
+    gap: var(--kbq-size-m);
+}
+
+.dev-grid-padded {
+    padding: var(--kbq-size-m);
+}
+
+.dev-grid-padded > ag-grid-angular {
+    height: 100%;
+    max-width: 2036px;
+}
