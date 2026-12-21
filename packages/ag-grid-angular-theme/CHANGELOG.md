@@ -1,3 +1,33 @@
+# 35.0.0 (2026-12-21)
+
+### 🚀 Features
+
+- **ag-grid-angular-theme:** add searchable E2E routes to the demo in development mode ([#293](https://github.com/koobiq/data-grid/pull/293))
+- **ag-grid-angular-theme:** added `KbqAgGridTreeData` (#DS-4973) ([#289](https://github.com/koobiq/data-grid/pull/289))
+- **ag-grid-angular-theme:** migrate theme to @koobiq/design-tokens v4 (#DS-5837) ([#264](https://github.com/koobiq/data-grid/pull/264))
+- ⚠️ **ag-grid-angular-theme:** updated ag-grid to 35 version (#DS-5094) ([#262](https://github.com/koobiq/data-grid/pull/262))
+
+### 🩹 Fixes
+
+- **ag-grid-angular-theme:** preserve width and checkboxes when `selectionColumnDef` changes (#DS-5880) ([#290](https://github.com/koobiq/data-grid/pull/290))
+- **ag-grid-angular-theme:** keep columns visible when dragging headers outside the grid (#DS-5405) ([#291](https://github.com/koobiq/data-grid/pull/291))
+- **ag-grid-angular-theme:** align the editors and filter fields with the cells and koobiq inputs (#DS-5701) ([#281](https://github.com/koobiq/data-grid/pull/281))
+- **ag-grid-angular-theme:** keep the expanded row from covering the rows below while it opens (#DS-5839) ([#280](https://github.com/koobiq/data-grid/pull/280))
+- **ag-grid-angular-theme:** keep the bottom corners of the load error row rounded (#DS-4087) ([#258](https://github.com/koobiq/data-grid/pull/258))
+- **ag-grid-angular-theme:** stop hover flicker and wave restart on skeleton rows (#DS-5435) ([#261](https://github.com/koobiq/data-grid/pull/261))
+- **ag-grid-angular-theme:** paint active background across row parts split by pinned columns (#DS-5404) ([#260](https://github.com/koobiq/data-grid/pull/260))
+- **ag-grid-angular-theme:** set the load error renderer params before the renderer (#DS-4087) ([#259](https://github.com/koobiq/data-grid/pull/259))
+- **ag-grid-angular-theme:** hide default scrollbars in horizontal scroll spacers (#DS-5190) ([#233](https://github.com/koobiq/data-grid/pull/233))
+
+### ⚠️ Breaking Changes
+
+- ⚠️ **ag-grid-angular-theme:** updated ag-grid to 35 version (#DS-5094) ([#262](https://github.com/koobiq/data-grid/pull/262))
+
+### ❤️ Thank You
+
+- Artem Belik @artembelik
+- Nikita Guryev
+
 ## 34.7.0 (2026-10-30)
 
 ### 🚀 Features
