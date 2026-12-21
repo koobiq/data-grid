@@ -1,5 +1,7 @@
 // @ts-check
 
+const { angularInlineStyles } = require('stylelint-angular-inline-styles/config');
+
 const kebabCasePattern = '^(_?[a-z][a-z0-9]*)(-[a-z0-9]+)*$';
 
 /**
@@ -68,14 +70,7 @@ const config = {
         'scss/no-unused-private-members': true,
         'scss/at-mixin-argumentless-call-parentheses': null
     },
-    overrides: [
-        ...packagesRules,
-        ...devRules,
-        {
-            files: ['**/*.ts'],
-            customSyntax: 'stylelint-angular-inline-styles/scss'
-        }
-    ]
+    overrides: [...packagesRules, ...devRules, angularInlineStyles({ syntax: 'scss', prettier: true })]
 };
 
 module.exports = config;

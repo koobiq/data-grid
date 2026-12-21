@@ -34,18 +34,6 @@ const COLUMN_DEFS: ColDef[] = devIncidentColumns(
 /** Columns the pinned columns page pins, by field. */
 const PINNED_COLUMNS: Record<string, ColDef['pinned']> = { title: 'left', affectedHosts: 'right' };
 
-const PAGE_STYLES = `
-    :host {
-        display: flex;
-        flex-direction: column;
-        padding: var(--kbq-size-m);
-    }
-
-    ag-grid-angular {
-        height: 100%;
-    }
-`;
-
 @Component({
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule],
@@ -90,7 +78,17 @@ export class DevTheme {
             [defaultColDef]="defaultColDef"
         />
     `,
-    styles: PAGE_STYLES,
+    styles: `
+        :host {
+            display: flex;
+            flex-direction: column;
+            padding: var(--kbq-size-m);
+        }
+
+        ag-grid-angular {
+            height: 100%;
+        }
+    `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevThemePinnedColumns {
@@ -118,7 +116,17 @@ export class DevThemePinnedColumns {
             [rowSelection]="rowSelection"
         />
     `,
-    styles: PAGE_STYLES,
+    styles: `
+        :host {
+            display: flex;
+            flex-direction: column;
+            padding: var(--kbq-size-m);
+        }
+
+        ag-grid-angular {
+            height: 100%;
+        }
+    `,
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevThemeNarrowColumns {
