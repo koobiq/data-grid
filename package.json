@@ -115,7 +115,7 @@
         "@playwright/test": "^1.65.1",
         "@schematics/angular": "^18.2.18",
         "@swc-node/register": "^1.12.1",
-        "@swc/core": "^1.16.22",
+        "@swc/core": "^1.16.31",
         "@testing-library/angular": "16.0.0",
         "@testing-library/jest-dom": "^6.9.1",
         "@types/eslint": "^9.6.1",
