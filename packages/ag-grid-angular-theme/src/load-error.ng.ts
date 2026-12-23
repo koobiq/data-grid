@@ -149,9 +149,6 @@ export class KbqAgGridLoadErrorRowComponent implements ICellRendererAngularComp 
     protected readonly labels = computed(() => this.params()?.labels() ?? this.fallbackLabels);
 
     constructor() {
-        // The container is only reachable once the view exists, and AG Grid calls `agInit` before
-        // that. Creating the consumer's renderer from an effect rather than from `agInit` waits for
-        // both without an `ngAfterViewInit` that would then have to re-read the params by hand.
         effect(() => this.renderFallback());
     }
 
@@ -259,9 +256,6 @@ export class KbqAgGridLoadError {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(({ api }: { api: GridApi }) => this.configureGrid(api));
 
-        // The infinite row model wires both of these straight to its own `reset()`: the cache is
-        // destroyed and every block re-requested. The failure belonged to a request of the previous
-        // query and says nothing about the new one, so it is dropped — see `forget()`.
         merge(this.grid.sortChanged, this.grid.filterChanged)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.forget());
@@ -366,14 +360,9 @@ export class KbqAgGridLoadError {
 
         this.keepErrorRowUnselectable(api);
 
-        // One `fullWidthCellRenderer` per grid is all AG Grid offers, and the banner needs it. The
-        // renderer the consumer registered is carried into the params instead of being dropped, and
-        // the banner component hands every non-error full width row over to it.
         const fallbackRenderer = fullWidthRendererOf(api);
         const fallbackParams = fullWidthParamsOf(api);
 
-        // The params go first: setting the renderer rebuilds the full width rows already on screen, and
-        // the banner created for them reads `isErrorRow` from the params.
         api.setGridOption('fullWidthCellRendererParams', {
             labels: this.labels,
             retry: (): void => this.retry(),

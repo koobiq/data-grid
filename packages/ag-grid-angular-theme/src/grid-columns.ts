@@ -60,7 +60,6 @@ export const kbqListenColumnStateChanges = (api: GridApi, callback: () => void):
     COLUMN_STATE_EVENTS.forEach((event) => api.addEventListener(event, callback));
 
     inject(DestroyRef).onDestroy(() => {
-        // Menus are torn down after the grid they belong to, whose api no longer accepts listener removal.
         if (api.isDestroyed()) return;
 
         COLUMN_STATE_EVENTS.forEach((event) => api.removeEventListener(event, callback));

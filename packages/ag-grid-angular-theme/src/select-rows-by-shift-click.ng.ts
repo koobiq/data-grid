@@ -48,8 +48,6 @@ export class KbqAgGridSelectRowsByShiftClick {
         const mouseDownHandler = (event: MouseEvent): void => {
             if (!event.shiftKey || !isRangeCheckbox(event.target)) return;
 
-            // Firefox starts extending the native text selection on mousedown, before the
-            // subsequent click handler can intercept AG Grid's Shift+Click behaviour.
             event.preventDefault();
         };
 
@@ -69,16 +67,13 @@ export class KbqAgGridSelectRowsByShiftClick {
             if (!targetNode?.selectable || targetNode.id == null) return;
 
             if (!event.shiftKey) {
-                // AG Grid toggles the checkbox after this capture listener.
                 this.range.start(targetNode, !targetNode.isSelected());
                 return;
             }
 
-            // Intercept shift+click before AG Grid processes it
             event.stopPropagation();
 
             this.range.syncTreeOrigin?.();
-            // A purged infinite block replaces row nodes, even when the same IDs are loaded again.
             const { anchor } = this.range;
             const origin = anchor?.rowIndex ?? (anchor?.id == null ? undefined : api.getRowNode(anchor.id)?.rowIndex);
             const anchorIndex = origin ?? rowIndex;
@@ -92,20 +87,14 @@ export class KbqAgGridSelectRowsByShiftClick {
                 if (i >= 0 && i < totalRows) {
                     const node = api.getDisplayedRowAtIndex(i);
 
-                    // An unloaded infinite block contains selectable placeholders. One missing ID
-                    // makes setNodesSelected reject the entire batch.
                     if (node?.selectable && node.id != null) rangeNodes.push(node);
                 }
             }
 
             const allSelected = rangeNodes.every((node) => node.isSelected());
-            // If all rows in range are already selected, deselect (toggle).
-            // Otherwise apply the stored intent and flip it for the next shift+click.
             const shouldSelect = !allSelected && (origin == null || this.range.intent);
 
             this.range.start(targetNode, !shouldSelect);
-            // Keep the keyboard range origin in sync without changing the selection. Report the
-            // range as one user action so selection state stores persist the entire range.
             targetNode.setSelected(!!targetNode.isSelected());
             api.setNodesSelected({
                 nodes: rangeNodes,

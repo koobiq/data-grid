@@ -4,8 +4,6 @@ import { enableDarkTheme } from './utils/theme';
 
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
 
-// The expanded part hosts a nested grid with rows and containers of its own, so every locator
-// below is scoped to the outer grid's own row container.
 const getRowsContainer = (page: Page): Locator =>
     getScreenshotTarget(page).locator('.ag-center-cols-container').first();
 
@@ -52,8 +50,6 @@ const waitForDetails = async (page: Page, count = 1): Promise<void> => {
 
     if (gridCount > 0) await expect(grids.locator('.ag-row')).toHaveCount(gridCount * 3);
 
-    // The row is given the height of its panel one task later, so without this a screenshot can
-    // catch the row still at its collapsed height.
     await expect
         .poll(async () =>
             page.evaluate(() =>
@@ -104,7 +100,6 @@ const scrollBody = async (page: Page, top: number): Promise<void> =>
 const enableRowAnimation = async (page: Page): Promise<void> => {
     await page.getByTestId('e2eAnimateRowsButton').click();
     await expect(getScreenshotTarget(page).locator('.ag-body-viewport.ag-row-animation')).toHaveCount(1);
-    // A late font would re-measure the panel and restart the transitions frozen by `freezeWhenRowSlides`.
     await page.evaluate(async () => {
         await document.fonts.ready;
     });
@@ -187,13 +182,9 @@ test.describe('KbqAgGridRowDetail', () => {
         });
 
         test('keeps the expanded row after scrolling it out of view and back', async ({ page }) => {
-            // An odd row expands into the nested grid, whose own state would be lost if the detail
-            // component were re-created when the row comes back.
             await getToggle(page, 1).click();
             await waitForDetails(page);
 
-            // Moves focus off the expanded row: AG Grid keeps the row holding the focused cell
-            // rendered, which would leave nothing for the scroll below to destroy.
             await getRow(page, 5).locator('.ag-cell').first().click();
             await scrollBody(page, 5000);
             await expect(getRow(page, 1)).toHaveCount(0);
@@ -214,11 +205,9 @@ test.describe('KbqAgGridRowDetail', () => {
 
             const rowHeight = await getRowHeight(page, 0);
 
-            // Still growing, so the check below is not made after the animation is over.
             expect(rowHeight).toBeGreaterThan(collapsedHeight);
             expect(rowHeight).toBeLessThan(await getTargetRowHeight(page, 0));
             expect(Math.abs(await getGapBelow(page, 0))).toBeLessThanOrEqual(1);
-            // Shows the panel cut off at the bottom edge of the row instead of laid over the rows below.
             await expect(getScreenshotTarget(page)).toHaveScreenshot('row-detail-expanding-light.png', {
                 animations: 'allow'
             });
@@ -229,10 +218,8 @@ test.describe('KbqAgGridRowDetail', () => {
 
             const collapsedHeight = await getRowHeight(page, 0);
 
-            // Even rows expand into the text card, which carries the close button.
             await getToggle(page, 0).click();
             await waitForDetails(page);
-            // The expansion is over, so the transitions frozen below are the ones of the collapse.
             await expect.poll(async () => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
             const expandedHeight = await getRowHeight(page, 0);
@@ -241,8 +228,6 @@ test.describe('KbqAgGridRowDetail', () => {
             await getRow(page, 0).getByTestId('e2eRowDetailCloseButton').click();
             await frozen.evaluate(async ({ done }) => done);
 
-            // Halfway through, the content is still in the shrinking row, out of reach, and focus is already back on
-            // the toggle.
             await expect(getToggle(page, 0)).toBeFocused();
             await expect(getDetail(page, 0)).toHaveCount(1);
             expect(await getDetail(page, 0).evaluate((detail: HTMLElement) => detail.inert)).toBe(true);
@@ -292,7 +277,6 @@ test.describe('KbqAgGridRowDetail', () => {
         });
 
         test('collapses the row by a close button inside the expanded part', async ({ page }) => {
-            // Even rows expand into the text card, which carries the close button.
             await getToggle(page, 0).click();
             await waitForDetails(page);
 
@@ -306,7 +290,6 @@ test.describe('KbqAgGridRowDetail', () => {
         test('keeps the default row states on an expanded row', async ({ page }) => {
             await getToggle(page, 0).click();
             await expect(getDetail(page, 0)).toBeVisible();
-            // Drops the focus the toggle click left on the row, so only hover differs below.
             await page.evaluate(() => {
                 if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
             });
@@ -343,7 +326,6 @@ test.describe('KbqAgGridRowDetail', () => {
             await expect(getRow(page, 1)).toHaveClass(/ag-row-selected/);
             await getRow(page, 1).hover();
 
-            // A collapsed row keeps its states: selected and hovered, it is not the static fill.
             expect(await getBackground(page, 1)).not.toBe(await getBackground(page, 0));
         });
 
@@ -382,9 +364,7 @@ test.describe('KbqAgGridRowDetail', () => {
             expect(Math.round(after.x)).toBe(Math.round(viewport.x) - scrolled);
         });
 
-        // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
         test('renders the sticky expanded row with the columns scrolled', async ({ page }) => {
-            // Odd rows expand into the nested grid, which is wider than the visible area.
             await getToggle(page, 1).click();
             await waitForDetails(page);
             await scrollColumns(page, 400);
@@ -422,17 +402,14 @@ test.describe('KbqAgGridRowDetail', () => {
             await getRow(page, 0).locator('.ag-checkbox-input').click();
             await expect(getRow(page, 0)).toHaveClass(/ag-row-selected/);
 
-            // Turned off on a row that is already expanded and selected.
             await page.getByTestId('e2eFilledButton').click();
             await expect(getRow(page, 0)).not.toHaveClass(/kbq-ag-grid-row-detail-row_filled/);
 
-            // The next row is expanded too and keeps the focus the toggle click leaves in it.
             await getToggle(page, 1).click();
             await expect(getDetail(page, 1)).toBeVisible();
             await expect(getRow(page, 1)).toHaveClass(/ag-row-focus/);
             await page.mouse.move(0, 0);
 
-            // A selected row is filled with the same color by default, so the focused one tells the states apart.
             expect(await getBackground(page, 1)).not.toBe(await getContrastLessColor(page));
             await waitForDetails(page, 2);
             await expect(getScreenshotTarget(page)).toHaveScreenshot('row-detail-filled-off-light.png');
@@ -446,7 +423,6 @@ test.describe('KbqAgGridRowDetail', () => {
 
         test('renders the expanded row in dark theme', async ({ page }) => {
             await enableDarkTheme(page);
-            // An odd row, so that the nested grid keeps its dark theme coverage.
             await getToggle(page, 1).click();
             await waitForDetails(page);
             await expect(getScreenshotTarget(page)).toHaveScreenshot('row-detail-expanded-dark.png');
@@ -456,11 +432,8 @@ test.describe('KbqAgGridRowDetail', () => {
     test('keeps the expanded part in the center section with pinned columns', async ({ page }) => {
         await page.goto('/e2e/row-detail-pinned-columns');
         await getRow(page, 0).waitFor({ state: 'visible' });
-        // An odd row, so that the nested grid is the one shown next to the pinned sections.
         await getToggle(page, 1).click();
         await waitForDetails(page);
-        // The pinned column shadow appears once the theme has measured the overflow: waiting for the
-        // class keeps the screenshot from racing that measurement.
         await expect(getScreenshotTarget(page)).toHaveClass(/ag-theme-koobiq_pinned-right-cols-overflow/);
         await expect(getScreenshotTarget(page)).toHaveScreenshot('row-detail-pinned-columns-light.png');
     });

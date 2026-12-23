@@ -65,7 +65,6 @@ enum DevThemeSelector {
     Dark = 'kbq-dark'
 }
 
-// Applying the original layout emits the same save events as a user resizing or moving a column.
 @Injectable({ providedIn: 'root' })
 class DevColumnStateStore extends KbqAgGridColumnStateQueryParamsStore {
     /** Grid state captured before the URL is applied, including implicit column widths. */
@@ -311,12 +310,7 @@ export class DevOverviewGrid {
             });
 
         toObservable(this.rowData)
-            .pipe(
-                // Fake loading delay to demonstrate loading overlay
-                delay(500),
-                take(1),
-                takeUntilDestroyed()
-            )
+            .pipe(delay(500), take(1), takeUntilDestroyed())
             .subscribe(() => {
                 this.options.loading.set(false);
             });
@@ -344,13 +338,11 @@ export class DevOverviewGrid {
             replaceUrl: true
         });
 
-        // Restore the layout after the default inputs have recreated the selection column.
         afterNextRender(
             () => {
                 const api = this.gridApi;
                 if (!api || api.isDestroyed()) return;
 
-                // Reset grid state, including the page size retained when pagination is disabled.
                 api.setState({});
                 api.applyColumnState({ state: this.columnStore.defaults, applyOrder: true });
                 this.selectDefaultRows(api);
@@ -373,7 +365,6 @@ export class DevOverviewGrid {
 
         const { api } = event;
 
-        // A dialog can still be open when its focused control loses focus while the data loads.
         if (this.document.activeElement === this.document.body && !this.document.querySelector('[role="dialog"]')) {
             api.setFocusedCell(0, 'incidentNumber');
         }

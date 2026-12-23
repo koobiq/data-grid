@@ -164,7 +164,6 @@ export class KbqAgGridFilterState {
         }
 
         const save: AgEventListener<unknown, unknown, 'filterChanged'> = (event) => {
-            // Skips saves triggered by api.setFilterModel() during init to avoid redundant writes.
             if (event.source === 'api') return;
 
             const model = api.getFilterModel();

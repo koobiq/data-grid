@@ -141,8 +141,6 @@ test.describe('KbqAgGridColumnState', () => {
             await page.goto('/e2e/column-state');
             await waitForRows(page);
 
-            // AG Grid uses absolute positioning, so visual order is determined by CSS left, not DOM order.
-            // Severity should appear to the left of Title after the saved order is restored.
             await expect
                 .poll(async () => {
                     const [severityLeft, titleLeft] = await Promise.all([
@@ -254,9 +252,6 @@ test.describe('KbqAgGridColumnState', () => {
                 .locator('.ag-header-cell[col-id="title"]')
                 .evaluate((el: Element) => Math.round(el.getBoundingClientRect().width));
 
-            // The store persists to the URL asynchronously (router navigation) and isn't awaited
-            // by the resize handler — wait for it to land before reloading, or the reload can race
-            // ahead of the navigation and pick up the pre-resize width.
             await expect
                 .poll(async () => {
                     const state = await getColumnStateFromUrl(page);
@@ -313,8 +308,6 @@ test.describe('KbqAgGridColumnState', () => {
             );
             await waitForRows(page);
 
-            // AG Grid uses absolute positioning, so visual order is determined by CSS left, not DOM order.
-            // Severity should appear to the left of Title after the saved order is restored.
             await expect
                 .poll(async () => {
                     const [severityLeft, titleLeft] = await Promise.all([

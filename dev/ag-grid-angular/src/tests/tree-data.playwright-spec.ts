@@ -46,7 +46,6 @@ test('lays out folder links after the chevron and keeps file names plain', async
     const link = await folder.getByRole('link').boundingBox();
     expect(button!.x - cell!.x).toBe(4 + 2 * 12);
     expect(button).toMatchObject({ width: 24, height: 24 });
-    // The icon font applies a fractional rotation to the glyph.
     expect(icon!.width).toBeCloseTo(16);
     expect(icon!.height).toBeCloseTo(16);
     expect(icon!.x - button!.x - button!.width).toBeCloseTo(4);

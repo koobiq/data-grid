@@ -87,8 +87,6 @@ const createApiMock = (
         setColumnState: (state: MockColumnState[]): void => {
             _columnState = state;
         },
-        // Simulates real AG Grid: applyColumnState updates the column's sort state and fires
-        // sortChanged, same as a real header click (see KbqAgGridRowGroup.setGroupColSort).
         applyColumnState: jest.fn(({ state }: { state: MockColumnState[] }) => {
             for (const entry of state) {
                 const existing = _columnState.find((s) => s.colId === entry.colId);
@@ -100,9 +98,6 @@ const createApiMock = (
             }
             onSortStateApplied();
         }),
-        // Simulates real AG Grid: setColumnsVisible goes through _applyColumnState (the same
-        // underlying column-state store as applyColumnState/getColumnState above) — never
-        // through columnDefs, so it never fires newColumnsLoaded.
         setColumnsVisible: jest.fn((keys: string[], visible: boolean): void => {
             for (const colId of keys) {
                 const existing = _columnState.find((s) => s.colId === colId);
@@ -116,8 +111,6 @@ const createApiMock = (
         setGridOption: jest.fn((key: string, value: unknown) => {
             _gridOptions[key] = value;
             if (key === 'rowData') {
-                // Simulate real AG Grid: replacing rowData destroys the old nodes, firing an
-                // async deselect event for any that were selected — before the new nodes exist.
                 for (const node of _nodes) {
                     if (node.isSelected()) {
                         node.setSelected(false);
@@ -132,23 +125,9 @@ const createApiMock = (
             } else if (key === 'columnDefs') {
                 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
                 _colDefs = value as (ColDef | ColGroupDef)[];
-                // Simulates real AG Grid: a direct api.setGridOption('columnDefs', ...) call —
-                // whether from this directive's own setColumnDefsInternally or any other direct
-                // API usage — always fires newColumnsLoaded with source: 'api' (AG Grid's
-                // default when no explicit source is passed). See
-                // simulateExternalColumnDefsChange for the consumer's own [columnDefs] input
-                // changing, which is a genuinely different code path in real AG Grid/AgGridAngular
-                // and reports a different source.
                 onColumnDefsSet('api');
             }
         }),
-        // Simulates the consumer's own [columnDefs] Angular input changing — AgGridAngular
-        // routes that through AG Grid's _processOnChange/gridOptionsChanged path, not through
-        // api.setGridOption, so the resulting newColumnsLoaded event reports source:
-        // 'gridOptionsChanged' rather than 'api' (confirmed by reading AG Grid's
-        // GridOptionsService.updateGridOptions and SyncService.setColumnDefs). This is what
-        // KbqAgGridRowGroup's newColumnsLoaded subscription uses to tell an external columnDefs
-        // change apart from its own writes.
         simulateExternalColumnDefsChange: (colDefs: (ColDef | ColGroupDef)[]): void => {
             _colDefs = colDefs;
             onColumnDefsSet('gridOptionsChanged');
@@ -377,8 +356,6 @@ const setupWithState = async (params: {
     });
     fixture.componentInstance.rowData.set(params.data ?? DATA);
     if (params.groupCols) fixture.componentInstance.groupCols.set(params.groupCols);
-    // Propagate the two-way `[(kbqAgGridRowGroupCols)]` binding into the directive's own model
-    // signal before gridReady — the host/directive signals only sync during change detection.
     fixture.detectChanges();
     const grid = fixture.componentInstance.grid();
     grid.emitGridReady();
@@ -424,8 +401,6 @@ describe('KbqAgGridRowGroup', () => {
         it('hides children of collapsed groups', async () => {
             const { fixture, grid, directive } = await setup(DATA);
             directive.groupCols.set(['country']);
-            // Groups are collapsed by default as soon as grouping activates — no need to
-            // explicitly collapse USA.
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
             await waitForNodes(grid, fixture, (nodes) =>
                 nodes.every((n) => {
@@ -453,14 +428,12 @@ describe('KbqAgGridRowGroup', () => {
             directive.expandAll();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
-            // Level-0 headers: USA, GBR
             const level0Headers = grid.mock.nodes.filter((n) => {
                 const meta = getMeta(n.data);
                 return meta?.isGroup && meta.level === 0;
             });
             expect(level0Headers).toHaveLength(2);
 
-            // Level-1 headers: Swimming, Athletics (under USA), Cycling (under GBR)
             const level1Headers = grid.mock.nodes.filter((n) => {
                 const meta = getMeta(n.data);
                 return meta?.isGroup && meta.level === 1;
@@ -479,17 +452,12 @@ describe('KbqAgGridRowGroup', () => {
 
             const headers = grid.mock.nodes.filter((n) => isGroupHeader(n.data));
             expect(headers).toHaveLength(2);
-            // Distinct internal identity (not merged)...
             expect(new Set(headers.map((h) => getMeta(h.data)!.path)).size).toBe(2);
-            // ...but both still display as the same human-readable label "1".
             expect(headers.every((h) => getMeta(h.data)!.key === '1')).toBe(true);
         });
 
         it('does not merge null and undefined values into the same group', async () => {
-            const data = [
-                { id: '1', code: null },
-                { id: '2' } // code is absent entirely -> undefined
-            ];
+            const data = [{ id: '1', code: null }, { id: '2' }];
             const { fixture, grid, directive } = await setup(data);
             directive.groupCols.set(['code']);
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
@@ -542,7 +510,6 @@ describe('KbqAgGridRowGroup', () => {
 
         it('groups are collapsed by default', async () => {
             const { directive, grid } = await setupInitial();
-            // collapsedPaths must be non-empty and all visible nodes must be group headers
             expect(directive().collapsedPaths().size).toBeGreaterThan(0);
             expect(grid().mock.nodes.every((n) => isGroupHeader(n.data))).toBe(true);
         });
@@ -569,20 +536,13 @@ describe('KbqAgGridRowGroup', () => {
             }
 
             const { fixture } = await render(TestInitialGroupColsLateData);
-            // Emit gridReady BEFORE data is available — simulates HTTP response arriving later
             fixture.componentInstance.grid().emitGridReady();
 
-            // Flush the queueMicrotask so the gridReady handler runs with empty data.
-            // This is the critical moment: needsInitialCollapse is set to true, but
-            // collapseAll() is NOT called (data is empty), so groups must stay collapsed
-            // when data eventually arrives.
             await Promise.resolve();
 
-            // Data arrives after the microtask (simulates HTTP response)
             fixture.componentInstance.rowData.set(DATA);
             fixture.detectChanges();
 
-            // Effect must auto-collapse using the now-available data
             await waitFor(() => {
                 expect(fixture.componentInstance.directive().collapsedPaths().size).toBeGreaterThan(0);
                 expect(fixture.componentInstance.grid().mock.nodes.every((n) => isGroupHeader(n.data))).toBe(true);
@@ -617,12 +577,10 @@ describe('KbqAgGridRowGroup', () => {
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
 
-            // Expand all groups so the state is non-collapsed before the change
             directive.expandAll();
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
-            // Add another group column — all new top-level groups must be collapsed
             directive.groupCols.update((cols) => [...cols, 'sport']);
             fixture.detectChanges();
 
@@ -640,7 +598,6 @@ describe('KbqAgGridRowGroup', () => {
 
             grid.mock.setGridOption.mockClear();
 
-            // Structural change: 'country' -> 'sport' produces 3 top-level groups instead of 2.
             directive.groupCols.set(['sport']);
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.length === 3);
@@ -708,8 +665,6 @@ describe('KbqAgGridRowGroup', () => {
             fixture.componentInstance.rowData.set(DATA);
             const grid = fixture.componentInstance.grid();
 
-            // Simulates KbqAgGridTheme's default width (or a consumer's own [selectionColumnDef]
-            // input) already being set before this directive's gridReady handler runs.
             grid.mock.setGridOption('selectionColumnDef', { width: 36 });
 
             grid.emitGridReady();
@@ -774,7 +729,6 @@ describe('KbqAgGridRowGroup', () => {
 
             fixture.componentInstance.cellContent.set(TestGroupCellContent);
             fixture.detectChanges();
-            // Flush the effect scheduler's microtask so it's had a chance to run before asserting.
             await Promise.resolve();
 
             expect(grid.mock.redrawRows).not.toHaveBeenCalled();
@@ -861,8 +815,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.moveGroupColumn(0, 1);
             fixture.detectChanges();
 
-            // Reordering still rebuilds rowData (group hierarchy order changed) — wait for that
-            // to confirm the same effect tick that would also call setColumnsVisible has flushed.
             await waitFor(() => {
                 expect(grid.mock.setGridOption).toHaveBeenCalledWith('rowData', expect.any(Array));
             });
@@ -899,8 +851,6 @@ describe('KbqAgGridRowGroup', () => {
                 expect((grid.mock.colDefs[0] as ColDef).colId).toBe('KbqAgGridRowGroup');
             });
 
-            // Simulates the consumer's own [columnDefs] input changing, which would otherwise
-            // silently drop the synthetic Group column.
             grid.mock.simulateExternalColumnDefsChange([
                 { field: 'country' },
                 { field: 'sport' },
@@ -912,7 +862,6 @@ describe('KbqAgGridRowGroup', () => {
             });
             const fields = grid.mock.colDefs.slice(1).map((c) => (c as ColDef).field);
             expect(fields).toEqual(['country', 'sport', 'athlete']);
-            // The newly-added data column also gets the no-op comparator, same as the others.
             const athleteColDef = grid.mock.colDefs.find((c): c is ColDef => (c as ColDef).field === 'athlete')!;
             expect(callComparator(athleteColDef)).toBe(0);
         });
@@ -929,9 +878,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.expandAll();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
-            // 'athlete' exists on every row already, but isn't a known column yet — sorting by it
-            // must be a no-op (unresolvable colId) until the consumer's own columnDefs change
-            // below introduces it.
             grid.mock.simulateExternalColumnDefsChange([
                 { field: 'country' },
                 { field: 'sport' },
@@ -962,9 +908,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.clearGroupColumns();
             fixture.detectChanges();
 
-            // If the newColumnsLoaded resync mistook the directive's own writes above for an
-            // external change, this would restore the Group-column/no-op-comparator variant
-            // instead of the consumer's real original columnDefs.
             await waitFor(() => {
                 expect(grid.mock.colDefs).toEqual(INITIAL_COL_DEFS);
             });
@@ -1203,8 +1146,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.setGroupColSort('asc');
             await waitFor(() => expect(directive.groupColSort()).toBe('asc'));
 
-            // Simulates what AG's own clearSortBarTheseColumns does on a plain header click: the
-            // previously-active column's sort is cleared, the new one gets it instead.
             grid.mock.setColumnState([
                 { colId: 'KbqAgGridRowGroup', sort: null },
                 { colId: 'country', sort: 'asc' }
@@ -1299,7 +1240,7 @@ describe('KbqAgGridRowGroup', () => {
         it('toggleCollapse expands a collapsed group', async () => {
             const { directive } = await setup(DATA);
             directive.groupCols.set(['country']);
-            directive.toggleCollapse(groupPath('USA')); // start collapsed
+            directive.toggleCollapse(groupPath('USA'));
             directive.toggleCollapse(groupPath('USA'));
             expect(directive.isCollapsed(groupPath('USA'))).toBe(false);
         });
@@ -1311,9 +1252,8 @@ describe('KbqAgGridRowGroup', () => {
             ];
             const { directive } = await setup(nestedData);
             directive.groupCols.set(['country', 'sport']);
-            directive.toggleCollapse(groupPath('USA')); // start collapsed
             directive.toggleCollapse(groupPath('USA'));
-            // Sub-group paths should now be collapsed
+            directive.toggleCollapse(groupPath('USA'));
             expect(directive.isCollapsed(groupPath('USA', 'Swimming'))).toBe(true);
             expect(directive.isCollapsed(groupPath('USA', 'Athletics'))).toBe(true);
         });
@@ -1343,18 +1283,12 @@ describe('KbqAgGridRowGroup', () => {
             directive.groupCols.set(['country', 'sport', 'year']);
             directive.collapseAll();
 
-            // One call addresses the 3rd-level group directly, without expanding each
-            // ancestor level one at a time in order.
             directive.setExpanded(['USA', 'Swimming', 2000], true);
 
             expect(directive.isCollapsed(groupPath('USA'))).toBe(false);
             expect(directive.isCollapsed(groupPath('USA', 'Swimming'))).toBe(false);
-            // `year` is a number field — its path segment is type-prefixed (see `toKey`) so it
-            // can never collide with a same-looking string value from another field.
             expect(directive.isCollapsed(groupPath('USA', 'Swimming', 2000))).toBe(false);
 
-            // Siblings at every level start collapsed, exactly like expanding one chevron
-            // at a time would produce.
             expect(directive.isCollapsed(groupPath('USA', 'Athletics'))).toBe(true);
             expect(directive.isCollapsed(groupPath('USA', 'Swimming', 2004))).toBe(true);
         });
@@ -1409,8 +1343,8 @@ describe('KbqAgGridRowGroup', () => {
         it('clicking group checkbox again deselects all descendants', async () => {
             const { grid, directive } = await setupWithGroups();
 
-            directive.onGroupCheckboxClick(groupPath('USA')); // select
-            directive.onGroupCheckboxClick(groupPath('USA')); // deselect
+            directive.onGroupCheckboxClick(groupPath('USA'));
+            directive.onGroupCheckboxClick(groupPath('USA'));
 
             const usaChildren = grid.mock.nodes.filter((n) => {
                 const meta = getMeta(n.data);
@@ -1432,24 +1366,16 @@ describe('KbqAgGridRowGroup', () => {
             expect(usaChildren.length).toBeGreaterThanOrEqual(2);
             const [alreadySelected, ...rest] = usaChildren;
 
-            // Select one child individually first (a real user selection).
             alreadySelected.setSelected(true);
             grid.emitRowSelected(alreadySelected);
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('indeterminate');
 
-            // Click the group checkbox — this re-selects every child, including the one already
-            // selected above. AG Grid's real setSelected() is a no-op (no event) for a node
-            // already at the target value, so the already-selected child must NOT be marked
-            // "programmatic" here, or a later real deselect on it would be silently swallowed.
             directive.onGroupCheckboxClick(groupPath('USA'));
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('checked');
 
-            // The user now manually deselects the child that was already selected before the
-            // group click (never touched by setSelected during that click).
             alreadySelected.setSelected(false);
             grid.emitRowSelected(alreadySelected);
 
-            // This must be treated as a real, un-swallowed deselect.
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('indeterminate');
             expect(rest.every((child) => child.isSelected())).toBe(true);
         });
@@ -1513,14 +1439,12 @@ describe('KbqAgGridRowGroup', () => {
             });
             expect(usaDataRows.length).toBeGreaterThan(1);
 
-            // Select all but the last — group must be indeterminate
             for (let i = 0; i < usaDataRows.length - 1; i++) {
                 usaDataRows[i].setSelected(true);
                 grid.emitRowSelected(usaDataRows[i]);
             }
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('indeterminate');
 
-            // Select the last — group must become checked
             usaDataRows.at(-1)!.setSelected(true);
             grid.emitRowSelected(usaDataRows.at(-1)!);
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('checked');
@@ -1563,11 +1487,9 @@ describe('KbqAgGridRowGroup', () => {
                 grid.emitRowSelected(row);
             }
 
-            // Deselect the first child only
             usaDataRows[0].setSelected(false);
             grid.emitRowSelected(usaDataRows[0]);
 
-            // Siblings must remain selected — handler must NOT touch them
             for (const sibling of usaDataRows.slice(1)) {
                 expect(sibling.isSelected()).toBe(true);
             }
@@ -1580,7 +1502,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.expandAll();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
-            // GBR::Cycling has exactly one data row — selecting it propagates all the way up
             const gbrCyclingDataRow = grid.mock.nodes.find((n) => {
                 const meta = getMeta(n.data);
                 return meta && !meta.isGroup && n.data.country === 'GBR';
@@ -1599,7 +1520,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.expandAll();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
-            // Select all data rows one by one to build up group states bottom-up
             const dataRows = grid.mock.nodes.filter((n) => !isGroupHeader(n.data));
             for (const node of dataRows) {
                 node.setSelected(true);
@@ -1607,8 +1527,6 @@ describe('KbqAgGridRowGroup', () => {
             }
             expect(directive.groupSelectionState().get(groupPath('GBR'))).toBe('checked');
 
-            // GBR::Cycling has exactly one data row — deselecting it unchecks both the
-            // GBR::Cycling sub-group and the GBR top-level group
             const gbrCyclingDataRow = grid.mock.nodes.find((n) => {
                 const meta = getMeta(n.data);
                 return meta && !meta.isGroup && n.data.country === 'GBR';
@@ -1618,7 +1536,6 @@ describe('KbqAgGridRowGroup', () => {
 
             expect(directive.groupSelectionState().get(groupPath('GBR', 'Cycling'))).toBeUndefined();
             expect(directive.groupSelectionState().get(groupPath('GBR'))).toBeUndefined();
-            // USA is unrelated — must remain checked
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('checked');
         });
 
@@ -1644,10 +1561,8 @@ describe('KbqAgGridRowGroup', () => {
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
 
-            // Select USA's whole subtree via its group checkbox (groups are non-selectable via AG Grid)
             directive.onGroupCheckboxClick(groupPath('USA'));
 
-            // Expand USA — triggers a rowData refresh via the collapsedPaths effect
             directive.toggleCollapse(groupPath('USA'));
             fixture.detectChanges();
 
@@ -1667,16 +1582,14 @@ describe('KbqAgGridRowGroup', () => {
         it('auto-selects children of a restored group after expand', async () => {
             const { fixture, grid, directive } = await setup(DATA);
             directive.groupCols.update((cols) => [...cols, 'country']);
-            fixture.detectChanges(); // let groupCols-change reset run (collapsedPaths → empty)
+            fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
-            directive.collapseAll(); // collapse after the reset has settled
+            directive.collapseAll();
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.every((n) => isGroupHeader(n.data)));
 
-            // Select USA's whole subtree while it is collapsed
             directive.onGroupCheckboxClick(groupPath('USA'));
 
-            // Expand USA — triggers rowData refresh
             directive.toggleCollapse(groupPath('USA'));
             fixture.detectChanges();
 
@@ -1693,16 +1606,12 @@ describe('KbqAgGridRowGroup', () => {
         });
 
         it('adding a group column while a flat row is selected does not throw', async () => {
-            // Regression: row.KbqAgGridRowGroup is undefined for flat rows; accessing .isGroup
-            // without optional chaining threw TypeError → Angular re-scheduled the effect → infinite loop.
             const { fixture, grid, directive } = await setup(DATA);
 
-            // Verify the current nodes are truly flat (no KbqAgGridRowGroup metadata)
             const [flatNode] = grid.mock.nodes;
             expect(getMeta(flatNode.data)).toBeUndefined();
             flatNode.setSelected(true);
 
-            // Must not throw; effect must complete and populate grouped rows
             directive.groupCols.update((cols) => [...cols, 'country']);
             fixture.detectChanges();
 
@@ -1714,20 +1623,17 @@ describe('KbqAgGridRowGroup', () => {
         it('rowSelected events fired after programmatic restoration are suppressed', async () => {
             const { fixture, grid, directive } = await setup(DATA);
             directive.groupCols.update((cols) => [...cols, 'country']);
-            fixture.detectChanges(); // let groupCols-change reset run (collapsedPaths → empty)
+            fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
-            directive.collapseAll(); // collapse after the reset has settled
+            directive.collapseAll();
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.every((n) => isGroupHeader(n.data)));
 
-            // Select USA's whole subtree while collapsed
             directive.onGroupCheckboxClick(groupPath('USA'));
 
-            // Expand: effect restores selection and adds restored data nodes to programmaticallySetNodes
             directive.toggleCollapse(groupPath('USA'));
             fixture.detectChanges();
 
-            // Wait for restored children to appear and be selected
             await waitFor(() => {
                 expect(grid.mock.nodes.some((n) => !isGroupHeader(n.data) && n.isSelected())).toBe(true);
             });
@@ -1737,12 +1643,8 @@ describe('KbqAgGridRowGroup', () => {
                 return meta && !meta.isGroup && meta.ancestors.includes(groupPath('USA'));
             });
 
-            // Simulate the async rowSelected event that AG Grid fires after a programmatic setSelected.
-            // The handler must recognize this node as programmatically set and suppress it,
-            // so groupSelectionState is not re-evaluated and setSelected is not called a second time.
             grid.emitRowSelected(usaChildren[0]);
 
-            // Each child must have been set exactly once (during restoration)
             for (const child of usaChildren) {
                 expect(child.setSelected).toHaveBeenCalledTimes(1);
             }
@@ -1755,7 +1657,6 @@ describe('KbqAgGridRowGroup', () => {
             directive.expandAll();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
-            // Select only one of USA's two children — group ends up indeterminate.
             const usaDataRows = grid.mock.nodes.filter((n) => {
                 const meta = getMeta(n.data);
                 return meta && !meta.isGroup && meta.ancestors.includes(groupPath('USA'));
@@ -1765,7 +1666,6 @@ describe('KbqAgGridRowGroup', () => {
             grid.emitRowSelected(usaDataRows[0]);
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('indeterminate');
 
-            // Collapse USA — this used to silently discard the partial selection.
             directive.toggleCollapse(groupPath('USA'));
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) =>
@@ -1776,7 +1676,6 @@ describe('KbqAgGridRowGroup', () => {
             );
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('indeterminate');
 
-            // Re-expand — the same single child must still be selected, group still indeterminate.
             directive.toggleCollapse(groupPath('USA'));
             fixture.detectChanges();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
@@ -1800,14 +1699,12 @@ describe('KbqAgGridRowGroup', () => {
 
         it('onSelectAllCheckboxClick selects every row across the whole dataset, even collapsed ones', async () => {
             const { grid, directive, fixture } = await setupWithGroups();
-            // Collapse USA back down so its children are not currently loaded into the row model.
             directive.toggleCollapse(groupPath('USA'));
 
             directive.onSelectAllCheckboxClick();
 
             expect(directive.overallSelectionState()).toBe('checked');
 
-            // Re-expand — the previously-collapsed children must come back selected too.
             directive.toggleCollapse(groupPath('USA'));
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
             const usaDataRows = grid.mock.nodes.filter((n) => {
@@ -1865,8 +1762,6 @@ describe('KbqAgGridRowGroup', () => {
     describe('rowSelectionChanged output', () => {
         it('emits every selected row across the whole dataset when a group checkbox is clicked, even collapsed ones', async () => {
             const { directive } = await setupWithGroups();
-            // Re-collapse USA so its children are not currently loaded into the row model —
-            // AG Grid's own (selectionChanged) event could never report these.
             directive.toggleCollapse(groupPath('USA'));
 
             const emitSpy = jest.spyOn(directive.rowSelectionChanged, 'emit');
@@ -1914,12 +1809,10 @@ describe('KbqAgGridRowGroup', () => {
 
         it('selects a row hidden inside a collapsed group — rollup updates with no AG node for it', async () => {
             const { directive } = await setupWithGroups();
-            directive.toggleCollapse(groupPath('USA')); // re-collapse so USA's children aren't loaded
+            directive.toggleCollapse(groupPath('USA'));
 
             directive.setRowSelected('1', true);
 
-            // No AG node exists for the hidden row, but the group's rollup state is still
-            // correct — it's derived entirely from selectedRowIds, independent of visibility.
             expect(directive.groupSelectionState().get(groupPath('USA'))).toBe('indeterminate');
         });
 
@@ -1928,7 +1821,7 @@ describe('KbqAgGridRowGroup', () => {
             directive.toggleCollapse(groupPath('USA'));
             directive.setRowSelected('1', true);
 
-            directive.toggleCollapse(groupPath('USA')); // expand again
+            directive.toggleCollapse(groupPath('USA'));
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
 
             const row1 = grid.mock.nodes.find((n) => n.data.id === '1')!;
@@ -2006,17 +1899,12 @@ describe('KbqAgGridRowGroup', () => {
                 removeItem: jest.fn()
             };
 
-            // groupCols is left at its default ([]) — simulates a consumer that restores
-            // collapsedPaths via the store but doesn't also restore the grouping fields
-            // themselves (see the class-level "Persisting collapsed/expanded state" note).
             const { directive, grid } = await setupWithState({ key: 'grid-row-group-state-x', store });
 
             await waitFor(() => {
                 expect(store.getItem).toHaveBeenCalled();
                 expect(directive.collapsedPaths()).toEqual(new Set(storedPaths));
             });
-            // With no matching grouping structure, rows pass through flat — the restored path
-            // has nothing to apply to.
             expect(grid.mock.nodes.every((n) => !isGroupHeader(n.data))).toBe(true);
         });
 
@@ -2032,9 +1920,6 @@ describe('KbqAgGridRowGroup', () => {
                 store,
                 groupCols: ['country']
             });
-            // groupCols was already set at gridReady, so the default top-level auto-collapse
-            // (no stored value to restore) starts every top-level group collapsed — expand
-            // everything first so the toggle below has an unambiguous, single-path effect.
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => isGroupHeader(n.data)));
             directive.expandAll();
 
@@ -2148,9 +2033,6 @@ describe('KbqAgGridRowGroup', () => {
             expect(selectionStore.getItem).toHaveBeenCalledWith('grid-row-group-selection-1-sel');
             expect(directive.overallSelectionState()).toBe('indeterminate');
 
-            // The default top-level auto-collapse (see "collapsed state persistence") hides row
-            // '1' inside a collapsed "USA" group initially — expand to materialize it as an AG
-            // node and confirm the restored selection was synced onto it.
             directive.expandAll();
             await waitForNodes(grid, fixture, (nodes) => nodes.some((n) => !isGroupHeader(n.data)));
             const row1 = grid.mock.nodes.find((n) => n.data.id === '1')!;
@@ -2211,7 +2093,6 @@ describe('KbqAgGridRowGroup', () => {
                 removeItem: jest.fn()
             };
 
-            // selectionKey intentionally omitted — the directive's own default (undefined).
             const { directive } = await setupWithState({
                 key: 'grid-row-group-selection-6',
                 store: noopStateStore,
@@ -2245,9 +2126,6 @@ describe('KbqAgGridRowGroup', () => {
                 expect(selectionStore.setItem).toHaveBeenCalledWith('grid-row-group-selection-4-sel', ['1'])
             );
 
-            // removeItem legitimately fires once already on mount (empty selection at init,
-            // before setRowSelected above) — clear that baseline call so the assertion below
-            // is only about what clearGroupColumns() itself does.
             jest.mocked(selectionStore.removeItem).mockClear();
 
             directive.clearGroupColumns();
@@ -2273,8 +2151,6 @@ describe('KbqAgGridRowGroup', () => {
                 groupCols: ['country']
             });
 
-            // DATA has 3 rows total; ids '1' and '2' (both 'USA') restored as selected — the
-            // third ('3', 'GBR') is not, so the overall selection is partial.
             await waitFor(() => {
                 expect(directive.overallSelectionState()).toBe('indeterminate');
             });
@@ -2298,21 +2174,12 @@ describe('KbqAgGridRowGroup', () => {
             const directive = fixture.componentInstance.directive();
             const emitSpy = jest.spyOn(directive.rowSelectionChanged, 'emit');
 
-            // Emit gridReady BEFORE rowData is available — simulates an async HTTP response
-            // (e.g. devInjectRowData()) arriving after the grid has already initialized.
             fixture.componentInstance.grid().emitGridReady();
 
-            // waitFor's macrotask-based polling flushes every pending microtask in between
-            // checks, so by the time this resolves onGridReady's queueMicrotask (which stages
-            // pendingRestoredSelectedIds) is guaranteed to have already run too.
             await waitFor(() => expect(selectionStore.getItem).toHaveBeenCalled());
             expect(emitSpy).not.toHaveBeenCalled();
-            // The persist effect must not treat the still-empty selectedRowIds() (data() is []
-            // at this point) as "nothing selected" and wipe the restore that's staged but not
-            // yet applied — this is the exact race the pendingRestoredSelectedIds guard prevents.
             expect(selectionStore.removeItem).not.toHaveBeenCalled();
 
-            // Data arrives after the microtask (simulates the HTTP response resolving)
             fixture.componentInstance.rowData.set(DATA);
             fixture.detectChanges();
 
@@ -2324,9 +2191,6 @@ describe('KbqAgGridRowGroup', () => {
         });
     });
 
-    // The collapsed-state stores persist a list of opaque group `path` tokens (see `groupPath`
-    // above). At the store level those are just strings, so plain tokens are used here to keep
-    // the serialized JSON readable.
     describe('built-in collapsed state stores', () => {
         const navigate = jest.fn();
         const COLLAPSED_STATE_KEY = 'row-group-collapsed-state-key';
@@ -2454,8 +2318,6 @@ describe('KbqAgGridRowGroup', () => {
         });
     });
 
-    // The selection-state stores persist the ids (see `kbqAgGridRowGroupRowId`) of the selected
-    // data rows — the ids below match those in `DATA`.
     describe('built-in selection state stores', () => {
         const navigate = jest.fn();
         const SELECTION_STATE_KEY = 'row-group-selection-state-key';

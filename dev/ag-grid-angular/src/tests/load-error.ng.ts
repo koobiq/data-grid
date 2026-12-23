@@ -109,7 +109,6 @@ export class DevLoadErrorTextRow implements ICellRendererAngularComp {
     standalone: true,
     imports: [AgGridModule, KbqAgGridThemeModule],
     selector: 'dev-load-error',
-    // English labels, matching the rest of the e2e screenshots.
     providers: [kbqAgGridLoadErrorLabelsProvider(KBQ_AG_GRID_LOAD_ERROR_LABELS_EN)],
     template: `
         <div class="dev-controls">
@@ -224,12 +223,8 @@ export class DevLoadError {
 
     /** Puts the scenario back to its starting state: empty cache, request counter at zero. */
     protected reset(): void {
-        // The grid no longer waits for requests started before the reset; their answers would land
-        // on top of the new state.
         this.pendingRequests.forEach((request) => clearTimeout(request));
         this.pendingRequests.clear();
-        // Without this the banner would survive the reload and the grid would stay convinced the
-        // dataset ended where the failure happened.
         this.loadError().clear();
         this.pageCache.clear();
         this.networkRequests.set(0);
@@ -239,7 +234,6 @@ export class DevLoadError {
 
     protected toggleTextIndicator(): void {
         this.textIndicator.update((value) => !value);
-        // `isFullWidthRow` is only evaluated while a row is being built.
         this.api?.redrawRows();
     }
 
@@ -268,8 +262,6 @@ export class DevLoadError {
         const request = setTimeout(() => {
             this.pendingRequests.delete(request);
 
-            // Every second request that reaches the network fails, so the banner is a few scrolls
-            // away and a retry — served after the failed one — always succeeds.
             if (this.networkRequests() % 2 === 0) {
                 params.failCallback();
                 this.loadError().fail(params.startRow);

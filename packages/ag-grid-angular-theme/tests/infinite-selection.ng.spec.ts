@@ -198,7 +198,7 @@ describe('KbqAgGridInfiniteSelection', () => {
             const { stub, directive } = await setup();
 
             const node = makeNode('r1', false);
-            stub.mock.nodes.push(node, makeNode('r2', false, null)); // r2 has no data — skipped
+            stub.mock.nodes.push(node, makeNode('r2', false, null));
 
             directive.toggle();
 
@@ -209,9 +209,9 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('calls deselectAll and sets selectAll=false when toggling off', async () => {
             const { stub, directive } = await setup();
 
-            directive.toggle(); // on
+            directive.toggle();
             stub.mock.deselectAll.mockClear();
-            directive.toggle(); // off
+            directive.toggle();
 
             expect(directive.state()).toEqual({ selectAll: false, excludedIds: [] });
             expect(stub.mock.deselectAll).toHaveBeenCalledTimes(1);
@@ -233,7 +233,7 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('adds unselected node IDs to excludedIds when selectAll=true', async () => {
             const { stub, directive } = await setup();
 
-            directive.toggle(); // selectAll=true
+            directive.toggle();
             stub.mock.nodes.push(makeNode('r1', false), makeNode('r2', true));
             stub.emitSelectionChanged();
 
@@ -252,9 +252,7 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('does not add placeholder nodes (id set, data=undefined) to excludedIds', async () => {
             const { stub, directive } = await setup();
 
-            directive.toggle(); // selectAll=true
-            // Simulate an InfiniteRowModel placeholder: row not yet loaded (data=undefined) but
-            // node.id is a position-based string assigned by AG Grid before data arrives.
+            directive.toggle();
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             const placeholderNode = {
                 id: '5',
@@ -270,19 +268,16 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('preserves excludedIds from evicted blocks when a subsequent selectionChanged fires', async () => {
             const { stub, directive } = await setup();
 
-            directive.toggle(); // selectAll=true
+            directive.toggle();
 
-            // r1 is deselected → added to excludedIds
             stub.mock.nodes.push(makeNode('r1', false), makeNode('r2', true));
             stub.emitSelectionChanged();
             expect(directive.state().excludedIds).toContain('r1');
 
-            // Simulate maxBlocksInCache eviction: r1's block is gone, only r3 visible now
             stub.mock.nodes.length = 0;
             stub.mock.nodes.push(makeNode('r3', true));
             stub.emitSelectionChanged();
 
-            // r1 must still be excluded — evicted block exclusions must not be lost
             expect(directive.state().excludedIds).toContain('r1');
         });
     });
@@ -305,7 +300,7 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('auto-selects new rows in queueMicrotask when selectAll=true', async () => {
             const { stub, directive, ds, wrapped } = await setup();
 
-            directive.toggle(); // selectAll=true
+            directive.toggle();
             stub.mock.setNodesSelected.mockClear();
 
             const node = makeNode('r5', false);
@@ -326,9 +321,9 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('skips excluded rows when auto-selecting', async () => {
             const { stub, directive, ds, wrapped } = await setup();
 
-            directive.toggle(); // selectAll=true
+            directive.toggle();
             stub.mock.nodes.push(makeNode('r5', false));
-            stub.emitSelectionChanged(); // adds 'r5' to excludedIds
+            stub.emitSelectionChanged();
             await waitFor(() => expect(directive.state().excludedIds).toContain('r5'));
             stub.mock.setNodesSelected.mockClear();
 
@@ -350,27 +345,25 @@ describe('KbqAgGridInfiniteSelection', () => {
         it('does not call getDisplayedRowAtIndex beyond lastRow on the final page', async () => {
             const { stub, directive, ds, wrapped } = await setup();
 
-            directive.toggle(); // selectAll=true
+            directive.toggle();
             stub.mock.getDisplayedRowAtIndex.mockReturnValue(undefined);
 
             const params = makeParams({ startRow: 0, endRow: 10 });
             wrapped.getRows(params);
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/no-unsafe-member-access
             const originalParams = (ds.getRows as jest.Mock).mock.calls[0][0] as IGetRowsParams;
-            // lastRow=3 — server signals only 3 rows exist, but endRow=10
             originalParams.successCallback([{}, {}, {}], 3);
 
             // eslint-disable-next-line @typescript-eslint/strict-void-return
             await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-            // Should only probe indices 0, 1, 2 — not all 10 slots up to endRow
             expect(stub.mock.getDisplayedRowAtIndex).toHaveBeenCalledTimes(3);
         });
 
         it('auto-selects newly loaded rows when datasource passes lastRow=-1 (non-final page)', async () => {
             const { stub, directive, ds, wrapped } = await setup();
 
-            directive.toggle(); // selectAll=true
+            directive.toggle();
             stub.mock.setNodesSelected.mockClear();
 
             const node = makeNode('r10', false);
@@ -380,7 +373,6 @@ describe('KbqAgGridInfiniteSelection', () => {
             wrapped.getRows(params);
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion, @typescript-eslint/no-unsafe-member-access
             const originalParams = (ds.getRows as jest.Mock).mock.calls[0][0] as IGetRowsParams;
-            // The dev datasource (and many real datasources) pass -1 for all non-last pages
             originalParams.successCallback([{ id: 'r10' }], -1);
 
             // eslint-disable-next-line @typescript-eslint/strict-void-return
@@ -417,7 +409,7 @@ describe('KbqAgGridInfiniteSelection', () => {
 
         it('does nothing when selectAll=true and excludedIds is empty', async () => {
             const { stub, directive } = await setup();
-            directive.toggle(); // selectAll=true, excludedIds=[]
+            directive.toggle();
             stub.mock.setNodesSelected.mockClear();
 
             stub.emitCellKeyDown(createKeyEvent(A, { ctrlKey: true }));
@@ -428,9 +420,9 @@ describe('KbqAgGridInfiniteSelection', () => {
 
         it('clears excludedIds and selects all from indeterminate state', async () => {
             const { stub, directive } = await setup();
-            directive.toggle(); // selectAll=true
+            directive.toggle();
             stub.mock.nodes.push(makeNode('r1', false), makeNode('r2', true));
-            stub.emitSelectionChanged(); // r1 not selected → excludedIds=['r1']
+            stub.emitSelectionChanged();
             expect(directive.state()).toEqual({ selectAll: true, excludedIds: ['r1'] });
             stub.mock.setNodesSelected.mockClear();
 
@@ -466,7 +458,7 @@ describe('KbqAgGridInfiniteSelection', () => {
 
         it('ignores Ctrl+other key', async () => {
             const { stub, directive } = await setup();
-            stub.emitCellKeyDown(createKeyEvent(66, { ctrlKey: true })); // Ctrl+B
+            stub.emitCellKeyDown(createKeyEvent(66, { ctrlKey: true }));
             expect(directive.state()).toEqual({ selectAll: false, excludedIds: [] });
         });
     });

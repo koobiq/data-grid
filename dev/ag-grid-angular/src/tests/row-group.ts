@@ -35,8 +35,6 @@ const DEFAULT_COL_DEF: ColDef = {
     minWidth: 80
 };
 
-// Custom `kbqAgGridRowGroupCellContent` demo — replaces the default key markup with a
-// differently-styled label; the toggle button/icon/click handling stays whatever the directive renders.
 @Component({
     standalone: true,
     selector: 'dev-row-group-custom-cell-content',
@@ -146,7 +144,6 @@ class DevRowGroupCustomCellContent implements KbqAgGridRowGroupCellContent {
 })
 export class DevRowGroup {
     private readonly incidents = devInjectRowData();
-    // The grouping directive uses raw field values as group labels.
     readonly rowData = computed(() =>
         this.incidents().map((row) => ({ ...row, operator: row.operator ?? DEV_UNASSIGNED_OPERATOR }))
     );

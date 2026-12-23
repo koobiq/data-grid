@@ -127,7 +127,6 @@ export class KbqAgGridRowActions {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const componentElement: HTMLElement = componentRef.location.nativeElement;
 
-        // Create wrapper element with the overlay class
         const wrapperElement = this.document.createElement('div');
         wrapperElement.classList.add('kbq-ag-grid-row-actions-overlay');
         wrapperElement.appendChild(componentElement);

@@ -4,17 +4,13 @@ on:
   push:
     tags:
       - 'ag-grid-angular-theme@*.*.*'
-  # Allows you to run this workflow manually
   workflow_dispatch:
 
 permissions:
   contents: read
-  # Needed for provenance data generation
-  # https://nx.dev/recipes/nx-release/publish-in-ci-cd#npm-provenance
   id-token: write
 
-# The dist-tag is resolved from the registry before the publish, so two releases running side by side could both
-# take `latest`. They run one at a time instead, and a publish in progress is never cancelled.
+# WARNING: Concurrent publishes can move the npm latest tag back to an older release.
 concurrency:
   group: publish-ag-grid-angular-theme
   cancel-in-progress: false
@@ -29,11 +25,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-node
-      # `nx release publish` hands npm `--tag=latest` explicitly, which skips npm's own refusal to tag a lower
-      # version as `latest`. A patch released from an older major's branch would then take `latest` over from the
-      # current major, so it goes under `v<major>-lts`, and a prerelease under `next`. The comparison with the
-      # registry lives in `@koobiq/cli` (`resolve-npm-tag`), shared with koobiq/icons and koobiq/angular-components.
-      # The workflow runs from the tagged commit, so a maintenance branch needs this step in its own copy.
       - name: Resolve npm dist-tag
         id: dist-tag
         run: |

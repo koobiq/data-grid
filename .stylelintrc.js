@@ -10,14 +10,7 @@ const kebabCasePattern = '^(_?[a-z][a-z0-9]*)(-[a-z0-9]+)*$';
  * @param {string[]} prefixes
  */
 const makeSelectorClassPatternOptions = (prefixes = []) => {
-    const allowedPrefixes = [
-        // default
-        'kbq-',
-        // for ag-grid
-        'ag-',
-        // for @angular/cdk
-        'cdk-'
-    ];
+    const allowedPrefixes = ['kbq-', 'ag-', 'cdk-'];
 
     return [
         `^_?(${allowedPrefixes.concat(prefixes).join('|')})`,
@@ -51,17 +44,12 @@ const devRules = [
 const config = {
     defaultSeverity: 'error',
     allowEmptyInput: true,
-    extends: [
-        'stylelint-config-standard-scss',
-        // should be last
-        'stylelint-prettier/recommended'
-    ],
+    extends: ['stylelint-config-standard-scss', 'stylelint-prettier/recommended'],
     rules: {
         'max-nesting-depth': [2, { ignore: ['pseudo-classes'] }],
         'selector-pseudo-class-no-unknown': [true, { ignorePseudoClasses: ['vertical', 'horizontal'] }],
         'selector-class-pattern': makeSelectorClassPatternOptions(),
 
-        // scss
         'scss/comment-no-loud': true,
         'scss/selector-no-union-class-name': true,
         'scss/at-mixin-pattern': [kebabCasePattern, { message: 'Expected @mixin name to be kebab-case.' }],

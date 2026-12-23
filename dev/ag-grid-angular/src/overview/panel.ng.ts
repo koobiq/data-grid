@@ -96,14 +96,12 @@ export class DevOverviewPanel {
     private readonly trap = viewChild(CdkTrapFocus);
 
     constructor() {
-        // Auto-capture would steal focus back from a cell clicked outside the panel.
         effect(() => {
             this.trap()?.focusTrap.focusInitialElement();
         });
     }
 
     protected onOverlayKeydown(event: KeyboardEvent, trigger: HTMLButtonElement): void {
-        // CDK closes on plain Escape even if focus has left the dialog.
         if (event.key === 'Escape' && !hasModifierKey(event)) trigger.focus();
     }
 }

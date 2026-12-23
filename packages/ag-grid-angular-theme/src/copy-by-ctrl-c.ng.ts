@@ -116,8 +116,6 @@ export class KbqAgGridCopyByCtrlC {
         const text = formatter(api);
 
         return new Promise((resolve) => {
-            // Deferring clipboard.copy to the next tick prevents AG Grid's internal
-            // keyboard handling from interfering with the clipboard operation.
             setTimeout(() => resolve({ success: this.clipboard.copy(text), text }));
         });
     }

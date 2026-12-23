@@ -353,9 +353,6 @@ function makeRowGroupData(
     }
 
     const result: Row[] = [];
-    // `sort.group` only ever reorders group-header siblings at each level; `sort.leaf` (handled
-    // in the base case above) independently reorders leaf data rows within the deepest group —
-    // the two never apply to the same rows and are never both set at once.
     const entries = sort.group ? sortGroupEntries(groups, sort.group) : groups;
 
     for (const [key, rows] of entries) {
@@ -397,8 +394,6 @@ function makeRowGroupData(
 
 type KbqAgGridRowGroupCellRendererParams = ICellRendererParams<Row> & { rowGroup: KbqAgGridRowGroup };
 
-// KbqAgGridRowGroup is typed as always-present on Row, but flat (ungrouped) rows are passed
-// through as raw RowData and genuinely lack it at runtime — hence the extra `?.` below.
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 const isGroupHeaderRow = (row: Row | null | undefined): row is GroupHeaderRow => !!row?.KbqAgGridRowGroup?.isGroup;
 
@@ -410,8 +405,6 @@ const isGroupHeaderRow = (row: Row | null | undefined): row is GroupHeaderRow =>
     imports: [NgComponentOutlet],
     template: `
         @if (isGroup()) {
-            <!-- A native <button> gets keyboard (Enter/Space) and focus handling for free —
-                 no manual role/tabindex/keydown wiring needed for WCAG 2.1.1 operability. -->
             <!-- eslint-disable-next-line @angular-eslint/template/no-inline-styles -->
             <button
                 type="button"
@@ -454,15 +447,7 @@ class KbqAgGridRowGroupCellRenderer implements ICellRendererAngularComp {
         this.groupState = params.rowGroup;
         const { data } = params;
         const isGroup = isGroupHeaderRow(data);
-        // untracked: this method may be called from within an Angular effect context
-        // (e.g. when refreshCells is triggered from the refreshCells effect). Signal
-        // writes are not allowed inside effects without allowSignalWrites; untracked
-        // removes the reactive context so the writes succeed.
         untracked(() => {
-            // Read live off the directive (rather than a value snapshotted into
-            // cellRendererParams at column-def creation time) so a runtime change to
-            // kbqAgGridRowGroupCellContent takes effect on the next refresh() — see the
-            // "redraw group rows on cellContent change" effect in KbqAgGridRowGroup.
             this.cellContent.set(this.groupState?.cellContent());
             this.isGroup.set(isGroup);
             if (isGroup) this.updateFromParams(data);
@@ -500,9 +485,6 @@ class KbqAgGridRowGroupCellRenderer implements ICellRendererAngularComp {
     host: { class: 'kbq-ag-grid-group-selection-cell-renderer' },
     template: `
         @if (isGroup()) {
-            <!-- Mirrors AG Grid's own selection-checkbox markup (.ag-selection-checkbox >
-                 .ag-checkbox-input-wrapper > input) so it picks up the exact same styling from
-                 theme.scss instead of rendering as a bare, unstyled native checkbox. -->
             <div class="ag-selection-checkbox" role="presentation">
                 <div
                     class="ag-wrapper ag-input-wrapper ag-checkbox-input-wrapper"
@@ -546,7 +528,6 @@ class KbqAgGridRowGroupSelectionCellRenderer implements ICellRendererAngularComp
         this.groupState = params.rowGroup;
         const { data } = params;
         const isGroup = isGroupHeaderRow(data);
-        // untracked: see KbqAgGridRowGroupCellRenderer.agInit
         untracked(() => {
             this.isGroup.set(isGroup);
             if (isGroup) this.updateFromParams(data);
@@ -591,8 +572,6 @@ type KbqAgGridRowGroupHeaderCellRendererParams = IHeaderParams<Row> & { rowGroup
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'kbq-ag-grid-row-group-select-all-header-cell-renderer' },
     template: `
-        <!-- Mirrors AG Grid's own header select-all checkbox markup (.ag-header-select-all >
-             .ag-checkbox-input-wrapper > input) — see KbqAgGridRowGroupSelectionCellRenderer. -->
         <div class="ag-header-select-all" role="presentation">
             <div
                 class="ag-wrapper ag-input-wrapper ag-checkbox-input-wrapper"
@@ -645,8 +624,6 @@ class KbqAgGridRowGroupSelectAllHeaderCellRenderer implements IHeaderAngularComp
     }
 
     private updateFromRowGroup(): void {
-        // untracked: see KbqAgGridRowGroupCellRenderer.agInit — this may run inside the
-        // "refresh select-all header" effect (via api.refreshHeader()).
         untracked(() => {
             this.selectionState.set(this.rowGroup?.overallSelectionState() ?? 'unchecked');
         });
@@ -1221,7 +1198,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
     } | null = null;
 
     constructor() {
-        // Reactive: update rowData whenever data, groupCols, collapsedPaths, or groupColSort change
         effect(
             () => {
                 const api = this.api();
@@ -1229,27 +1205,21 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
 
                 const groupCols = this.groupCols();
 
-                // When the grouping structure changes, collapse all top-level groups.
                 if (this.prevGroupCols !== null && this.prevGroupCols !== groupCols) {
                     this._collapsedPaths.set(this.computeTopLevelPaths());
                 }
                 this.prevGroupCols = groupCols;
 
-                // Track collapsedPaths so the effect re-runs after the collapse write.
                 const collapsedPaths = this.collapsedPaths();
                 const data = this.data();
                 const sort = this._activeSort();
 
-                // When groupCols is bound non-empty before data arrives, collapse on first data load.
                 if (this.needsInitialCollapse && data.length > 0) {
                     this.needsInitialCollapse = false;
                     this._collapsedPaths.set(this.computeTopLevelPaths());
                     return;
                 }
 
-                // Writing collapsedPaths above (when the grouping structure changed) makes this
-                // same effect a dependent of its own write, so Angular schedules one more run of
-                // it — skip that redundant run instead of rebuilding an identical grid twice.
                 const last = this.lastRebuildInputs;
                 if (
                     last !== null &&
@@ -1262,12 +1232,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
                 }
                 this.lastRebuildInputs = { data, groupCols, collapsedPaths, sort };
 
-                // Applies a selection restored from kbqAgGridRowGroupSelectionState once real
-                // data is available — mirrors needsInitialCollapse above: rowData() can still be
-                // [] here (e.g. an async HTTP fetch hasn't resolved yet) when onGridReady staged
-                // this, so applying it there directly could resolve rowIdMap() against no rows
-                // and silently produce nothing. Deferring the resolution to this point, where
-                // data is confirmed non-empty, is what emitSelectionChanged() below relies on.
                 let justRestoredSelection = false;
                 if (this.pendingRestoredSelectedIds && data.length > 0) {
                     this.selectedRowIds.set(new Set(this.pendingRestoredSelectedIds));
@@ -1275,16 +1239,8 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
                     justRestoredSelection = true;
                 }
 
-                // Restore native AG selection for every visible data row from selectedRowIds —
-                // the definitive source of truth, independent of collapse state. Read untracked:
-                // this effect must only re-run on data/groupCols/collapsedPaths/groupColSort
-                // changes, not on every selection change (which would rebuild rowData on every
-                // checkbox click).
                 const selected = untracked(() => this.selectedRowIds());
 
-                // Mark all current nodes as programmatic so their async deselect events (fired by
-                // AG Grid when rowData is replaced) are suppressed — skip when nothing is
-                // selected, since no deselect event could possibly fire in that case.
                 if (selected.size > 0) {
                     api.forEachNode((node: IRowNode<Partial<Row> | undefined>) => {
                         this.programmaticallySetNodes.add(node);
@@ -1307,9 +1263,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             { allowSignalWrites: true }
         );
 
-        // Reactive: add/remove the "Group" column when grouping is activated/deactivated, and
-        // keep each active group field's own data column hidden (see syncGroupFieldVisibility) —
-        // runs on every groupCols content change, not just the 0↔non-zero boundary above.
         effect(() => {
             const api = this.api();
             if (!api) return;
@@ -1325,10 +1278,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             this.syncGroupFieldVisibility(api, groupCols);
         });
 
-        // Redraw group rows whenever selection state changes, so the checkbox cell and the
-        // `ag-row-selected` rowClassRules class (see makeRowClassRules) both update. redrawRows
-        // is used rather than refreshCells because rowClassRules are only re-evaluated on a
-        // row redraw, not a cell-level refresh.
         effect(() => {
             const api = this.api();
             if (!api) return;
@@ -1342,11 +1291,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             }
         });
 
-        // Redraw group rows whenever cellContent changes, so already-rendered cells pick up a
-        // runtime change immediately — KbqAgGridRowGroupCellRenderer reads `cellContent()` live
-        // off this directive (see its agInit/refresh), rather than from a value snapshotted into
-        // cellRendererParams once at column-def creation time, precisely so this redraw is enough
-        // and re-adding the Group column isn't needed.
         effect(() => {
             const api = this.api();
             if (!api) return;
@@ -1360,8 +1304,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             }
         });
 
-        // Refresh the custom "select all" header checkbox whenever the overall selection state
-        // changes (refreshHeader re-invokes the header component's refresh() method).
         effect(() => {
             const api = this.api();
             if (!api) return;
@@ -1369,10 +1311,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             api.refreshHeader();
         });
 
-        // Persists collapsedPaths whenever it changes (see kbqAgGridRowGroupCollapsedState). Gated on
-        // `api()` being set — same as every other effect above — so this never fires with the
-        // pre-restore default collapsedPaths before onGridReady has applied a stored value: by
-        // the time api() becomes non-null, restore has already run (see onGridReady).
         effect(() => {
             const api = this.api();
             if (!api) return;
@@ -1380,21 +1318,11 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             const key = this.collapsedStateKey();
             if (!key) return;
 
-            // Nothing meaningful for a collapsed path to refer to without a grouping structure
-            // — and clearGroupColumns() already removes any previously-stored state itself.
             if (this.groupCols().length === 0) return;
 
             void this.collapsedStateStore().setItem(key, [...this.collapsedPaths()]);
         });
 
-        // Persists selectedRowIds whenever it changes (see kbqAgGridRowGroupSelectionState).
-        // Unlike the collapsedPaths persist effect above, gating on `api()` alone isn't enough
-        // here: onGridReady only *stages* a restored selection in pendingRestoredSelectedIds —
-        // applying it is deferred to the "update rowData" effect until data() is non-empty (see
-        // there). If this effect ran in between (api() set, but data() still []), it would see
-        // the still-default-empty selectedRowIds() and call removeItem(key), wiping the very
-        // selection that's waiting to be applied — permanently, for a URL-based store, if data
-        // never actually arrives. Deferring this effect the same way sidesteps that entirely.
         effect(() => {
             const api = this.api();
             if (!api) return;
@@ -1402,6 +1330,7 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             const key = this.selectionStateKey();
             if (!key) return;
 
+            // WARNING: Saving the initial empty selection before rows load erases the stored selection.
             if (this.pendingRestoredSelectedIds !== null) return;
 
             const selected = this.selectedRowIds();
@@ -1417,14 +1346,12 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             .subscribe(({ api }) => void this.onGridReady(api));
 
         this.grid.rowSelected.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ node }) => {
-            // Skip events caused by our own programmatic setSelected calls.
             if (this.programmaticallySetNodes.has(node)) {
                 this.programmaticallySetNodes.delete(node);
                 return;
             }
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             const row = node.data as Row | undefined;
-            // Flat mode (no metadata) or group rows — group selection is handled via onGroupCheckboxClick.
             if (!row?.KbqAgGridRowGroup || isGroupHeaderRow(row)) return;
 
             const { id } = row.KbqAgGridRowGroup;
@@ -1437,17 +1364,9 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             this.emitSelectionChanged();
         });
 
-        // Reflect whichever single column (group or data) is the current native AG Grid sort
-        // into _activeSort, which computeGroupedData()/makeRowGroupData() use to reorder either
-        // group-header siblings or leaf rows within each group (see resolveRowGroupDataSort).
         this.grid.sortChanged.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
             const api = this.api();
             if (!api) return;
-            // Not in multi-sort mode (default — no ctrl/shift), AG Grid itself clears every
-            // other column's sort state before applying a new one, so in practice at most one
-            // entry here has a non-null sort. sortIndex still picks a deterministic "primary"
-            // defensively. Multi-column sort chaining is out of scope — only this one primary
-            // column is ever honored.
             const primary = api
                 .getColumnState()
                 .filter((s): s is ColumnState & { sort: 'asc' | 'desc' } => s.sort != null)
@@ -1456,18 +1375,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             this._activeSort.set(primary ? { colId: primary.colId, sort: primary.sort } : null);
         });
 
-        // Keep originalColDefs/dataColIdToField in sync with the consumer's own [columnDefs]
-        // input, not just its value at gridReady — a column added/removed/renamed later is
-        // picked up going forward (its comparator override, its colId → field resolution).
-        // AG Grid tags every columnDefs write with who caused it: a direct
-        // api.setGridOption('columnDefs', ...) call (this directive's own, via
-        // setColumnDefsInternally) reports source 'api', while the consumer's own [columnDefs]
-        // input changing is routed by AgGridAngular through gridOptionsChanged instead —
-        // confirmed by reading AG Grid's _processOnChange / GridOptionsService.updateGridOptions
-        // (default source 'api') and SyncService.setColumnDefs, which converts a
-        // 'gridOptionsChanged'-sourced update via _convertColumnEventSourceType before it reaches
-        // here. Only the latter should trigger a resync — resyncing from our own write would
-        // replace the real snapshot with our synthetic Group-column/no-op-comparator variant.
         this.grid.newColumnsLoaded.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ source }) => {
             if (source === 'api') return;
             const api = this.api();
@@ -1476,18 +1383,10 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             this.originalColDefs = api.getColumnDefs() ?? [];
             this.dataColIdToField = collectDataColIdToField(this.originalColDefs);
 
-            // The consumer's own columnDefs write just replaced whatever this directive had
-            // rendered — if the Group column was showing, put it (and the data-column
-            // comparator overrides) back on top of the fresh snapshot instead of silently
-            // losing it.
             if (this.groupColShown) {
                 this.setColumnDefsInternally(api, [this.makeGroupColDef(), ...this.makeDataColDefs()]);
             }
 
-            // groupCols itself hasn't changed here, so the "add/remove Group column" effect
-            // above won't re-run on its own — resync hidden-column state against the fresh
-            // colDefs explicitly. A true no-op when ungrouped (hiddenGroupFieldColIds is already
-            // empty by then).
             this.syncGroupFieldVisibility(api, this.groupCols());
         });
     }
@@ -1505,18 +1404,8 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
         this.originalColDefs = api.getColumnDefs() ?? [];
         this.dataColIdToField = collectDataColIdToField(this.originalColDefs);
 
-        // Group rows are non-selectable — their state lives in groupSelectionState.
-        // Prefer the non-deprecated rowSelection object form when available; fall back
-        // to the legacy setGridOption('isRowSelectable') only for string / absent config.
         const rowSelection = api.getGridOption('rowSelection');
         if (rowSelection && typeof rowSelection !== 'string') {
-            // Merge into the existing rowSelection object so user-supplied options are preserved.
-            // checkboxes:false for group rows suppresses AG Grid's own native selection-column
-            // checkbox entirely (rather than just disabling it), so only our custom
-            // group-cell-renderer checkbox is shown in that cell. headerCheckbox:false does the
-            // same for the header "select all" checkbox — AG's own only knows about currently
-            // visible rows and disables itself while any group is collapsed; our own custom one
-            // (see makeSelectionColumnDef) accounts for the full, uncollapsed dataset instead.
             const originalCheckboxes = rowSelection.checkboxes;
             const mergedSelection = {
                 ...rowSelection,
@@ -1529,24 +1418,15 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
                         : (originalCheckboxes ?? true);
                 }) as typeof rowSelection.checkboxes,
                 hideDisabledCheckboxes: true,
-                // headerCheckbox only exists on multiRow selection options.
                 ...(rowSelection.mode === 'multiRow' ? { headerCheckbox: false } : {})
             };
             api.setGridOption('rowSelection', mergedSelection);
         } else {
             api.setGridOption('isRowSelectable', (node: IRowNode<Row>) => !isGroupHeaderRow(node.data));
         }
-        // Render the custom group checkbox in the shared selection column so it lines up
-        // with the native row-selection checkboxes instead of sitting inside the group cell.
         this.selectionColumn.setRenderers(this.makeSelectionColumnDef());
-        // Group rows are never truly selected via AG Grid's own API (isRowSelectable is
-        // false for them), so apply AG's `ag-row-selected` row class ourselves, driven by
-        // groupSelectionState, to get the same visual highlight as real selected rows.
         api.setGridOption('rowClassRules', this.makeRowClassRules());
 
-        // Load any previously-persisted collapse/selection state before the first rowData build
-        // (below, via api.set(api)) — a no-op (stays null) when the respective key isn't set, so
-        // these awaits are skipped entirely and the rest of this method still runs synchronously.
         const key = this.collapsedStateKey();
         const restoredPaths = key ? await this.collapsedStateStore().getItem(key) : null;
 
@@ -1559,10 +1439,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             } else if (this.groupCols().length > 0) {
                 this.needsInitialCollapse = true;
             }
-            // Staged rather than applied directly — data() can still be [] here (e.g. an async
-            // HTTP fetch feeding [kbqAgGridRowGroupRowData] hasn't resolved yet), and the
-            // "update rowData" effect applies this once data is confirmed non-empty (see
-            // pendingRestoredSelectedIds there).
             this.pendingRestoredSelectedIds = restoredSelectedIds;
             this.api.set(api);
         });
@@ -1604,9 +1480,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
         });
         this.emitSelectionChanged();
 
-        // Sync AG's live node selection for any of these rows that are currently visible, so
-        // the checkbox / ag-row-selected class update immediately without waiting for the
-        // rowData-rebuild effect (which only reruns on data/groupCols/collapsedPaths changes).
         this.syncNodeSelection(
             api,
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
@@ -1628,10 +1501,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
         this.selectedRowIds.set(shouldSelect ? new Set(this.rowIndex().keys()) : new Set());
         this.emitSelectionChanged();
 
-        // Sync AG's live node selection for every currently-visible data row. Flat (ungrouped)
-        // rows carry no KbqAgGridRowGroup metadata at all — only group headers do, and those
-        // stay unselectable, so matching every non-group row (no further predicate) is correct
-        // in both modes.
         this.syncNodeSelection(api, () => true, shouldSelect);
     }
 
@@ -1652,8 +1521,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
         });
         this.emitSelectionChanged();
 
-        // Sync AG's live node selection if this row happens to be currently visible — if it's
-        // hidden inside a collapsed group, the "update rowData" effect restores it on expand.
         const api = this.api();
         if (!api) return;
         this.syncNodeSelection(
@@ -1690,7 +1557,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
     toggleCollapse(path: string): void {
         const next = new Set(this.collapsedPaths());
         if (next.has(path)) {
-            // Expanding: reveal children, but start them collapsed
             next.delete(path);
             for (const subPath of this.computeSubGroupPaths(path)) {
                 next.add(subPath);
@@ -1723,8 +1589,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
             segments.push(toKey(value));
             leafPath = JSON.stringify(segments);
             if (expanded) {
-                // Expanding: reveal children, but start them collapsed — walking the chain from
-                // the root down means this also auto-expands every ancestor of the target group.
                 next.delete(leafPath);
                 for (const subPath of this.computeSubGroupPaths(leafPath)) {
                     next.add(subPath);
@@ -1768,27 +1632,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
     private makeGroupColDef(): ColDef {
         return {
             ...this.groupColOptions(),
-            // Everything below is fixed and cannot be overridden via `groupColOptions()` /
-            // `KBQ_AG_GRID_ROW_GROUP_COL_OPTIONS` — it's spread after the line above, so any
-            // matching key there always loses:
-            //  - filter / suppressHeaderFilterButton: this column shows a *different*
-            //    underlying field's value depending on the row's nesting level (see
-            //    `makeRowGroupData`), so there is no single field a per-value filter UI could
-            //    filter against — enabling it would be broken, not just unstyled.
-            //  - suppressHeaderMenuButton: same reason — there's no column menu (filter /
-            //    columns list) that makes sense for a synthetic, level-dependent column.
-            //  - colId: this exact id is how the directive finds this column elsewhere
-            //    (adding/removing it from columnDefs, reading its sort state below) — letting
-            //    it be overridden would silently break those lookups.
-            //  - sortable / sort / comparator: sorting is handled entirely by this directive
-            //    via `groupColSort`, not by AG Grid's own array sort — `comparator` always
-            //    reporting "equal" makes AG's (stable) native sort a no-op, leaving the
-            //    already-correctly-ordered `rowData` we build ourselves untouched. `sortable`,
-            //    the header click/arrow/aria-sort behavior, and the asc → desc → none cycle are
-            //    otherwise 100% native AG Grid; `sort` just keeps the header arrow in sync with
-            //    `groupColSort` if this column is ever removed and re-added (see the "add/remove
-            //    Group column" effect). Every DATA column gets this same `comparator` no-op
-            //    treatment too, while grouping is active — see `makeDataColDefs`.
             filter: false,
             suppressHeaderMenuButton: true,
             suppressHeaderFilterButton: true,
@@ -1895,11 +1738,6 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
 
     private makeRowClassRules(): RowClassRules<Row> {
         return {
-            // untracked: this callback may run synchronously inside the "update rowData" effect
-            // (AG Grid evaluates rowClassRules while processing setGridOption('rowData', ...)).
-            // groupSelectionState can't be written anymore (it's a computed()), so this can't
-            // self-trigger — but reading it untracked still keeps the main effect from gaining
-            // a spurious dependency on selection state and rebuilding rowData on every click.
             'ag-row-selected': (params) =>
                 untracked(() => {
                     const row = params.data;

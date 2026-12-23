@@ -27,22 +27,15 @@ npm install @koobiq/ag-grid-angular-theme@^35 ag-grid-community@^35.1.0 ag-grid-
 Setup your main [`styles.scss`](/dev/ag-grid-angular/src/styles.scss) file:
 
 ```scss
-// Import theme
 @use '@koobiq/ag-grid-angular-theme';
 
-// Import @koobiq/icons
-// https://github.com/koobiq/icons
 @use '@koobiq/icons/fonts/kbq-icons';
 
-// Import @koobiq/design-tokens
-// https://github.com/koobiq/design-tokens
 @use '@koobiq/design-tokens/web/css-tokens';
 @use '@koobiq/design-tokens/web/css-tokens-light';
 @use '@koobiq/design-tokens/web/css-tokens-dark';
 @use '@koobiq/design-tokens/web/css/components/skeleton.css';
 
-// Import Inter font
-// https://koobiq.io/en/main/typography/overview#installing-fonts
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';

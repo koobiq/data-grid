@@ -3,7 +3,6 @@ import { getAgGridApi } from './utils/api';
 import { drag, waitForRows } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
-// DevColumnMenu uses KBQ_AG_GRID_COLUMN_MENU_LABELS_EN
 const LABEL_PIN_LEFT = 'Pin Left';
 const LABEL_UNPIN = 'Unpin';
 
@@ -25,7 +24,6 @@ const getHeaderCellLeft = async (page: Page, colId: string): Promise<number> =>
     page.locator(`.ag-header-cell[col-id="${colId}"]`).evaluate((el: Element) => el.getBoundingClientRect().left);
 
 test.describe('KbqAgGridColumnMenu', () => {
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('open panel visual', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 700 });
         await page.goto('/e2e/column-menu');
@@ -69,8 +67,6 @@ test.describe('KbqAgGridColumnMenu', () => {
         await expect(hiddenSeverity).toBeVisible();
         await hiddenSeverity.click();
 
-        // Column virtualization may push Severity off-screen after it is moved to the last position,
-        // so verify via the column state API rather than the grid DOM.
         await expect
             .poll(async () => {
                 const state = await api.evaluate((gridApi) =>
@@ -173,8 +169,6 @@ test.describe('KbqAgGridColumnMenu', () => {
 
         await openPanel(page);
 
-        // Drag DOWN from Pinned Left into Visible (below) — more reliable than dragging upward
-        // because CDK gets a longer travel distance to register the target drop list.
         const pinnedLeftSection = getSection(page, 'Pinned Left');
         await expect(pinnedLeftSection).toBeVisible();
 

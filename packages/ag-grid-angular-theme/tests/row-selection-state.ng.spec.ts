@@ -75,8 +75,6 @@ const createApiMock = (
 class TestAgGridAngularStub {
     readonly gridReady = new Subject<{ api: GridApi }>();
     readonly firstDataRendered = new Subject<{ api: GridApi }>();
-    // Mirrors real ag-grid-angular, which assigns its `api` property synchronously before either
-    // output fires, so directives reading `this.grid.api` see the right instance.
     api = createApiMock().api;
 
     emitGridReady(api: GridApi = this.api): void {
@@ -140,9 +138,6 @@ describe('KbqAgGridRowSelectionState', () => {
     });
 
     it('deselects a node that is selected but not in the persisted set', async () => {
-        // Simulates a default rowSelection config, or a click that raced ahead of
-        // firstDataRendered — either way, a node selected before restore runs that isn't part
-        // of the persisted set must not survive the restore.
         const nodeA = makeNode('a', true);
         const nodeB = makeNode('b');
         const store: KbqAgGridRowSelectionStateStore = {
@@ -392,8 +387,6 @@ describe('KbqAgGridRowSelectionState', () => {
 
         await waitFor(() => expect(store.getItem).toHaveBeenCalledWith('grid-row-selection-9'));
 
-        // Destroy while the store's Promise is still pending — mirrors a slow, consumer-provided
-        // async store (e.g. a network round trip) resolving after the directive has torn down.
         fixture.destroy();
         resolveGetItem(['b']);
         await Promise.resolve();

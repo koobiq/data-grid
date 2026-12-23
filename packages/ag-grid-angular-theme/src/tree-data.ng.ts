@@ -38,8 +38,6 @@ import { KbqAgGridSelectionRange, kbqBindTreeSelectionRange } from './selection-
 const originalCallback = Symbol('originalCallback');
 type TreeCallback<P> = ((params: P) => void) & { [originalCallback]?: (params: P) => void };
 
-// Options read back through getGridOption can be reapplied here or passed to another grid.
-// Keep only the consumer callback across grids and reuse the wrapper for unchanged inputs.
 function composeCallback<P extends { api: GridApi }>(
     owner: { api?: GridApi },
     after: (params: P) => void
@@ -50,8 +48,6 @@ function composeCallback<P extends { api: GridApi }>(
         if (!current || current[originalCallback] !== original) {
             current = Object.assign(
                 (params: P): void => {
-                    // The initial sort runs before Angular assigns grid.api. Bind before the
-                    // consumer callback can copy this wrapper to a grid without the directive.
                     owner.api ??= params.api;
                     original?.(params);
                     if (params.api === owner.api) after(params);
@@ -80,8 +76,6 @@ type TreeBindings = {
     handleKey: (params: SuppressKeyboardEventParams) => boolean;
 };
 
-// getColumnDefs() materializes column types. A copied definition must always operate
-// on the receiving grid and must not keep the original directive alive.
 const trees = new WeakMap<GridApi, TreeBindings>();
 
 @Component({
@@ -237,7 +231,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
     /** Registers the tree before AG Grid creates the row model. */
     ngOnInit(): void {
         const { gridOptions, columnTypes, postSortRows, getRowId, processRowPostCreate } = this.grid;
-        // AG Grid merges global options after Angular's inputs, when the tree hooks are already installed.
         if (!getRowId && !gridOptions?.getRowId && !_getGlobalGridOption('getRowId')) {
             throw new Error('kbqAgGridTreeData requires getRowId.');
         }
@@ -269,11 +262,7 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
             this.grid.api.refreshClientSideRowModel('sort');
     }
 
-    // AG Grid applies options before any public change event fires. Reapplying columnDefs on
-    // newColumnsLoaded resets state and reapplying postSortRows exposes an intermediate flat list.
-    // Scope these adapters to this grid and restore the original functions on teardown.
     private observeOptionWrites(api: GridApi<T>): void {
-        // AG Grid creates these as bound functions. Retain their identity for teardown.
         // eslint-disable-next-line @typescript-eslint/unbound-method
         const { setGridOption, updateGridOptions, dispatchEvent } = api;
         api.setGridOption = (key, value): void => {
@@ -284,7 +273,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
             }
         };
         api.updateGridOptions = (options): void => updateGridOptions(this.composeOptions(options));
-        // ag-grid-angular 35 sends changed Angular inputs through dispatchEvent.
         api.dispatchEvent = (event: AgEvent & { options?: ManagedGridOptions<T> }): void => {
             if (event.type === 'gridOptionsChanged' && event.options) {
                 const update = { ...event, options: this.composeOptions(event.options) };
@@ -352,11 +340,9 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
         const tree = cell?.querySelector('.kbq-ag-grid-tree-cell');
         if (!cell || !tree || (target !== cell && !tree.contains(target))) return false;
 
-        // Native :disabled accounts for disabled fieldsets and their first legend.
         const controls = Array.from(tree.querySelectorAll<HTMLElement>(':not(:disabled)')).filter(
             (element) => this.interactivity.isFocusable(element) && this.interactivity.isTabbable(element)
         );
-        // Positive tabindex values apply across the document. Keep their order local to this cell.
         const hasPositiveTabIndex = controls.some((control) => control.tabIndex > 0);
         if (hasPositiveTabIndex) {
             const order = (control: HTMLElement): number =>
@@ -364,7 +350,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
             controls.sort((a, b) => order(a) - order(b));
         }
 
-        // The toggle precedes the label and can receive pointer focus despite tabindex="-1".
         const stops = [cell, ...controls];
         const index = target.classList.contains('kbq-ag-grid-tree-toggle') ? 0 : stops.indexOf(target);
         if (index === -1) return false;
@@ -409,7 +394,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
      * keep their row nodes and selection. Use an explicit stack for deep trees.
      */
     private orderRows(nodes: IRowNode<T>[], api: GridApi<T>): void {
-        // The initial sort runs before Angular assigns grid.api and creates the first cells.
         trees.set(api, this.bindings);
         if (nodes.length && !this.releaseSelection) {
             this.releaseSelection = kbqBindTreeSelectionRange(
@@ -418,7 +402,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
                 this.range
             );
         }
-        // gridReady can precede the first response from an asynchronous data source.
         if (this.pendingExpansion.size && !api.isRowDataEmpty()) {
             for (const id of this.pendingExpansion) this.overrides.set(id, !this.expandedByDefault);
             this.pendingExpansion.clear();
@@ -461,7 +444,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
             }
         }
 
-        // A cycle has no root. Keep its records accessible as flat rows.
         if (rows.size < nodes.length) {
             for (const node of nodes) {
                 if (rows.has(node.id!)) continue;
@@ -484,8 +466,6 @@ export class KbqAgGridTreeData<T> implements OnInit, OnChanges, AfterViewInit {
         }
     }
 
-    // Pinning can replace individual containers without virtualRowRemoved. Only visit live
-    // elements created for this grid. Weak keys allow detached elements to be collected.
     private updateRenderedRows(): void {
         this.host.querySelectorAll<HTMLElement>('.ag-row').forEach((element) => {
             const node = this.rendered.get(element);

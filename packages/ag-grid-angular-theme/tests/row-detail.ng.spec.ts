@@ -344,7 +344,6 @@ describe('KbqAgGridRowDetail', () => {
         }
 
         const transitions = new Map<Element, TestHeightTransition>();
-        // The finished transitions stay in the map, so the rows report them as over instead of handing out new ones.
         const finishTransitions = (): void => {
             for (const transition of transitions.values()) transition.finish();
         };
@@ -365,8 +364,6 @@ describe('KbqAgGridRowDetail', () => {
             });
         };
 
-        // jsdom runs no CSS transitions: an expanded row reports the height transition the theme gives it while rows
-        // animate, and every row resized in that state hands out a transition the test finishes.
         beforeEach(() => {
             const getComputedStyle = window.getComputedStyle.bind(window);
             const getComputedStyleSpy = jest
@@ -383,7 +380,6 @@ describe('KbqAgGridRowDetail', () => {
 
                             const value: unknown = Reflect.get(target, property, target);
 
-                            // Methods run against the real declaration, the only `this` jsdom accepts for them.
                             return typeof value === 'function'
                                 ? (...args: unknown[]): unknown => Reflect.apply(value, target, args)
                                 : value;
@@ -467,7 +463,6 @@ describe('KbqAgGridRowDetail', () => {
                 );
             });
 
-            // The transition of the abandoned collapse settles without taking the panel along.
             finishTransitions();
             await fixture.whenStable();
 
@@ -515,7 +510,6 @@ describe('KbqAgGridRowDetail', () => {
             await waitFor(() => {
                 expect(container.querySelector('.test-detail')).toBeNull();
             });
-            // The row heights are applied in the next task after the panel is gone.
             await new Promise((resolve) => {
                 setTimeout(resolve);
             });
@@ -605,7 +599,6 @@ describe('KbqAgGridRowDetail', () => {
                 expect(container.querySelector(PANEL_SELECTOR)).toHaveClass('kbq-ag-grid-row-detail_sticky');
             });
 
-            // A measured width only reaches the host in a real browser, see the e2e tests.
             expect(
                 container
                     .querySelector<HTMLElement>('ag-grid-angular')!
@@ -770,8 +763,6 @@ describe('KbqAgGridRowDetail', () => {
                 expect(container.querySelector(PANEL_SELECTOR)).toHaveClass(STICKY_PANEL_CLASS);
             });
 
-            // jsdom measures nothing, and a zero width is never published: the theme's own `100%`
-            // fallback stays in charge instead of collapsing the panel. The layout is covered by e2e.
             expect(gridElement(container).style.getPropertyValue(VIEWPORT_WIDTH_PROPERTY)).toBe('');
         });
 
@@ -850,7 +841,6 @@ describe('KbqAgGridRowDetail', () => {
     });
 
     describe('state persistence', () => {
-        // `value` is intentionally `unknown`: a store hands back whatever `JSON.parse` produced.
         const makeStore = (value: unknown): KbqAgGridRowDetailStateStore & { setItem: jest.Mock } => ({
             getItem: jest.fn().mockReturnValue(value),
             setItem: jest.fn(),

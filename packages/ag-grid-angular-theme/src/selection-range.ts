@@ -52,8 +52,6 @@ type TreeDisplay = {
 };
 
 function refreshRange(range: NativeRange, node: IRowNode, { api, hiddenAt }: TreeDisplay): void {
-    // AG Grid's reset() clears the endpoints but keeps selectAll. Its next Shift gesture
-    // would otherwise start at row zero and clear even the selected rows outside the display.
     if (range.selectAll && api.getSelectedNodes().some((selected) => selected.rowIndex == null)) {
         range.selectAll = false;
     }
@@ -64,8 +62,6 @@ function refreshRange(range: NativeRange, node: IRowNode, { api, hiddenAt }: Tre
     }
     let end = range.getEnd();
     if (end?.rowIndex == null) {
-        // Keep the old range's visible portion so shrinking it can deselect rows beyond
-        // the new target. Pick the edge facing the origin in either selection direction.
         const position = end?.id == null ? undefined : hiddenAt(end.id);
         if (position == null) {
             range.setRoot(root);
@@ -76,8 +72,6 @@ function refreshRange(range: NativeRange, node: IRowNode, { api, hiddenAt }: Tre
     }
 
     range.setEndRange(end);
-    // Native truncation assumes its target is already selected. A newly revealed
-    // target inside the previous range must go through the grid's extension path.
     if (!node.isSelected()) {
         const previous = range.getRange();
         const index = previous.indexOf(node);
@@ -111,7 +105,6 @@ export function kbqBindTreeSelectionRange(
     service.handleSelectionEvent = (event, node, source): number => {
         const selection = display.api.getGridOption('rowSelection');
         const multiple = selection === 'multiple' || (typeof selection === 'object' && selection.mode === 'multiRow');
-        // Legacy grids still handle Shift+click when only deselection is enabled.
         const clickEnabled =
             typeof selection === 'object'
                 ? selection.enableClickSelection

@@ -59,9 +59,6 @@ describe('KbqAgGridSkeletonCellRenderer', () => {
         const rendered = await render(TestSkeletonCell);
         const first = widthForSeed(rendered, 7);
 
-        // Away from 7 and back, because a signal ignores a set to the value it already holds: asking
-        // for 7 twice in a row would re-read the same rendered width instead of computing a new one,
-        // and the assertion would hold even for a width picked at random.
         widthForSeed(rendered, 8);
 
         expect(widthForSeed(rendered, 7)).toBe(first);

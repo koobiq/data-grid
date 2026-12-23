@@ -82,7 +82,6 @@ export default defineConfig([
             globals: { ...globals.node, ...globals.commonjs, ...globals.es2022 }
         },
         rules: {
-            // plugin:eslint
             'no-console': [1, { allow: ['debug', 'warn', 'error'] }]
         }
     },
@@ -95,8 +94,6 @@ export default defineConfig([
         name: 'kbq/tools',
         files: ['tools/**/*.js', 'tools/**/*.cjs', 'tools/**/*.ts'],
         rules: {
-            // plugin:eslint
-            // CLI scripts report their progress to stdout
             'no-console': 0
         }
     },
@@ -104,7 +101,6 @@ export default defineConfig([
         name: 'kbq/eslint-comments',
         extends: [eslintComments.recommended],
         rules: {
-            // plugin:eslint-comments
             '@eslint-community/eslint-comments/no-unused-disable': 1
         }
     },
@@ -123,7 +119,6 @@ export default defineConfig([
             }
         },
         rules: {
-            // plugin:@typescript-eslint
             '@typescript-eslint/consistent-type-definitions': [1, 'type'],
             '@typescript-eslint/no-unused-vars': [1, { argsIgnorePattern: '^_' }],
             '@typescript-eslint/no-magic-numbers': 0,
@@ -144,14 +139,11 @@ export default defineConfig([
         files: ['**/*.ng.ts'],
         extends: [
             /** @see https://github.com/angular-eslint/angular-eslint/blob/main/packages/angular-eslint/src/configs/ts-all.ts */
-            // angular-eslint 18 types its flat configs with `@typescript-eslint/utils`,
-            // whose `LanguageOptions` is not assignable to the one `defineConfig()` expects
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             angular.configs.tsAll as Linter.Config[]
         ],
         processor: angular.processInlineTemplates,
         rules: {
-            // plugin:@angular-eslint
             '@angular-eslint/component-class-suffix': 0,
             '@angular-eslint/directive-class-suffix': 0,
             '@angular-eslint/component-max-inline-declarations': 0,
@@ -164,7 +156,6 @@ export default defineConfig([
         name: 'kbq/ts-dev',
         files: ['dev/**/*.ts'],
         rules: {
-            // plugin:@typescript-eslint
             '@typescript-eslint/naming-convention': [1, ...makeNamingConventionOptions('dev')]
         }
     },
@@ -172,7 +163,6 @@ export default defineConfig([
         name: 'kbq/ng-ts-dev',
         files: ['dev/**/*.ng.ts'],
         rules: {
-            // plugin:@angular-eslint
             '@angular-eslint/directive-selector': [1, { type: 'attribute', prefix: 'dev', style: 'camelCase' }],
             '@angular-eslint/component-selector': [1, { type: 'element', prefix: 'dev', style: 'kebab-case' }]
         }
@@ -181,7 +171,6 @@ export default defineConfig([
         name: 'kbq/ts-packages',
         files: ['packages/**/*.ts'],
         rules: {
-            // plugin:@typescript-eslint
             '@typescript-eslint/naming-convention': [1, ...makeNamingConventionOptions('kbq')]
         }
     },
@@ -189,19 +178,15 @@ export default defineConfig([
         name: 'kbq/ng-ts-packages',
         files: ['packages/**/*.ng.ts'],
         rules: {
-            // plugin:@angular-eslint
             '@angular-eslint/directive-selector': [1, { type: 'attribute', prefix: 'kbq', style: 'camelCase' }],
             '@angular-eslint/component-selector': [1, { type: 'element', prefix: 'kbq', style: 'kebab-case' }]
         }
     },
     {
-        // @TODO should add *.ng.html suffix
         name: 'kbq/ng-template',
         files: ['**/*.html'],
         extends: [
             /** @see https://github.com/angular-eslint/angular-eslint/blob/main/packages/angular-eslint/src/configs/template-all.ts */
-            // angular-eslint 18 types its flat configs with `@typescript-eslint/utils`,
-            // whose `LanguageOptions` is not assignable to the one `defineConfig()` expects
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             angular.configs.templateAll as Linter.Config[]
         ],
@@ -230,7 +215,6 @@ export default defineConfig([
         extends: [jest.configs['flat/recommended']]
     },
     {
-        // should be last
         name: 'kbq/prettier',
         files: ['**/*.js', '**/*.cjs', '**/*.ts', '**/*.html'],
         extends: [prettier]

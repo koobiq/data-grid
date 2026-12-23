@@ -18,8 +18,6 @@ export const toggleRowSelection = async (page: Page, rowIndex: number): Promise<
     getRow(page, rowIndex).locator('.ag-checkbox-input').click();
 
 export const waitForRowSelected = async (page: Page, rowIndex: number): Promise<void> =>
-    // .first() avoids strict-mode violation when columns are pinned:
-    // AG Grid renders one .ag-row element per pinned column group.
     expect(getRow(page, rowIndex).first()).toHaveClass(/ag-row-selected/);
 
 /**
@@ -44,10 +42,10 @@ export const drag = async (page: Page, source: Locator, target: Locator): Promis
 
     await page.mouse.move(srcX, srcY);
     await page.mouse.down();
-    await page.mouse.move(srcX, srcY - 10); // past CDK's 5-px drag-start threshold
+    await page.mouse.move(srcX, srcY - 10);
     await page.waitForTimeout(100);
-    await page.mouse.move(tgtX, tgtY, { steps: 50 }); // slow enough for CDK to register each position
-    await page.waitForTimeout(150); // hold so CDK registers the active drop list
+    await page.mouse.move(tgtX, tgtY, { steps: 50 });
+    await page.waitForTimeout(150);
     await page.mouse.up();
 };
 

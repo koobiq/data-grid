@@ -25,10 +25,6 @@ export const kbqListenMenuDismiss = ({ host, isOpen, onOutsideClick, onEscape }:
     const onClick = (event: MouseEvent): void => {
         if (!isOpen()) return;
 
-        // The event path is fixed at dispatch, so unlike `host.contains(event.target)` it still holds the
-        // menu when the click's own change detection has already removed the target (e.g. an item replaced
-        // by the level it opens). Overlays opened from inside the menu, such as a select dropdown in a
-        // custom screen, render into the CDK overlay container and count as inside as well.
         const isInside = event
             .composedPath()
             .some(
@@ -42,7 +38,6 @@ export const kbqListenMenuDismiss = ({ host, isOpen, onOutsideClick, onEscape }:
     };
 
     const onKeydown = (event: KeyboardEvent): void => {
-        // A prevented Escape has already been handled, e.g. by a dropdown opened from a custom screen.
         if (event.key !== 'Escape' || event.defaultPrevented || !isOpen()) return;
 
         ngZone.run(onEscape);

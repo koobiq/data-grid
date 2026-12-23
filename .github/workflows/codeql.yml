@@ -20,11 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      # Read workflow metadata when analyzing GitHub Actions, required for private repositories.
       actions: read
-      # Check out the repository source code for analysis.
       contents: read
-      # Upload CodeQL results to the repository's code scanning alerts.
       security-events: write
     strategy:
       fail-fast: false

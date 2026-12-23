@@ -23,7 +23,6 @@ export class KbqAgGridSelectionColumn {
         if (input === this.lastInput) return;
         this.lastInput = input;
 
-        // On the first pass AgGridAngular has yet to create the grid in ngAfterViewInit.
         const api = this.grid.api as GridApi | undefined;
         if (!api || api.isDestroyed()) return;
 
@@ -59,7 +58,6 @@ export class KbqAgGridSelectionColumn {
 
     /** Set the theme width before AgGridAngular creates the grid, avoiding a resize on first render. */
     applyDefaultWidth(): void {
-        // As in AgGridAngular, the input replaces the whole definition from gridOptions.
         this.grid.selectionColumnDef = this.merge(
             this.grid.selectionColumnDef ?? this.grid.gridOptions?.selectionColumnDef
         );
@@ -73,7 +71,6 @@ export class KbqAgGridSelectionColumn {
     }
 
     private getDefaultWidth(width: number, def: SelectionColumnDef): number {
-        // Unlike initial layout, AG Grid ignores a width below minWidth on updates.
         return Math.max(width, def.minWidth ?? 0);
     }
 

@@ -68,8 +68,6 @@ const createApiMock = (
 class TestAgGridAngularStub {
     readonly gridReady = new Subject<{ api: GridApi }>();
     readonly firstDataRendered = new Subject<{ api: GridApi }>();
-    // Mirrors real ag-grid-angular, which assigns its `api` property synchronously before either
-    // output fires, so directives reading `this.grid.api` see the right instance.
     api = createApiMock().api;
 
     emitGridReady(api: GridApi = this.api): void {
@@ -245,7 +243,6 @@ describe('KbqAgGridRowFocusState', () => {
         };
         const apiMock = createApiMock({ b: nodeB }, { 1: nodeB });
 
-        // setFocusedCell dispatches `cellFocused` synchronously, mirroring real ag-grid behavior.
         jest.spyOn(apiMock.api, 'setFocusedCell').mockImplementation((rowIndex, colKey) => {
             apiMock.dispatch('cellFocused', { rowIndex, rowPinned: null, column: { getColId: () => colKey } });
         });
@@ -364,8 +361,6 @@ describe('KbqAgGridRowFocusState', () => {
 
         await waitFor(() => expect(store.getItem).toHaveBeenCalledWith('grid-row-focus-10'));
 
-        // Destroy while the store's Promise is still pending — mirrors a slow, consumer-provided
-        // async store (e.g. a network round trip) resolving after the directive has torn down.
         fixture.destroy();
         resolveGetItem(savedValue);
         await Promise.resolve();

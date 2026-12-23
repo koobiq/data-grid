@@ -4,9 +4,9 @@ on:
   pull_request:
 
 permissions:
-  checks: write # for FirebaseExtended/action-hosting-deploy to create a check run
-  contents: read # for actions/checkout to read the repository
-  pull-requests: write # for FirebaseExtended/action-hosting-deploy to comment on PRs
+  checks: write
+  contents: read
+  pull-requests: write
 
 jobs:
   deploy:
@@ -17,8 +17,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-node
-      # Run dev mode build to generate the `e2eRoute`
-      # @see dev/ag-grid-angular/src/main.ts
       - run: yarn run build --configuration=development
       - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
         with:

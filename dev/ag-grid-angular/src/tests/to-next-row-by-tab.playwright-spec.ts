@@ -4,9 +4,7 @@ import { getCell, getRow, isCellFocused } from './utils/helpers';
 
 const getToNextRowByTabToggle = (page: Page): Locator => page.getByTestId('e2eToNextRowByTabToggle');
 
-// Rows are virtualized, so the last rows are not rendered until the grid is scrolled to them.
 const scrollToLastRow = async (page: Page): Promise<number> => {
-    // Wait for row data to load via HTTP before reading the row count.
     await getRow(page, 0).waitFor();
     return (await getAgGridApi(page)).evaluate((api) => {
         const lastRowIndex = api.getDisplayedRowCount() - 1;
@@ -49,7 +47,6 @@ test.describe('KbqAgGridToNextRowByTab', () => {
         await lastRowCell.focus();
         await expect(lastRowCell).toBeFocused();
         await page.keyboard.press('Tab');
-        // The browser handles this Tab; Chromium may stop on AG Grid's scroll containers, so only cells are checked.
         await expect(
             page.getByTestId('e2eScreenshotTarget').locator('.ag-cell:focus, .ag-header-cell:focus')
         ).toHaveCount(0);

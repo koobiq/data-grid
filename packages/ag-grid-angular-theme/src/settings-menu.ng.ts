@@ -185,8 +185,6 @@ export class KbqAgGridSettingsMenu implements OnDestroy {
         this.grid.gridReady.pipe(takeUntilDestroyed()).subscribe(() => this.refreshOverlay());
 
         effect(() => {
-            // Labels are captured by the panel injector when the overlay is created, so changing
-            // them re-creates it. Items are read from a signal and need no re-creation.
             this.labels();
 
             if (this.activeComponentRef) {
@@ -247,14 +245,11 @@ export class KbqAgGridSettingsMenu implements OnDestroy {
         const { api } = this.grid;
         const labels = this.labels();
 
-        // The panel closes itself, so the params handed to screens delegate to the component created
-        // right below — hence the mutable reference rather than a direct call.
         let componentRef: ComponentRef<KbqAgGridSettingsMenuPanel> | null = null;
         const params: KbqAgGridSettingsMenuParams = {
             api,
             back: () => componentRef?.instance.back(),
             close: () => componentRef?.instance.close(),
-            // Screens rendered by the panel receive their own params, this one is only used by the panel itself.
             setResetHandler: () => () => undefined
         };
 

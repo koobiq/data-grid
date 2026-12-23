@@ -107,7 +107,6 @@ class TestGridSelectionColumnResize {
 })
 class TestGridPinnedColumns {
     readonly grid = viewChild.required(AgGridAngular);
-    // Every column is 200px wide by default, so the scrollable columns are 400px in total.
     protected readonly columnDefs: ColDef[] = [
         { field: 'athlete', pinned: 'left' },
         { field: 'year' },

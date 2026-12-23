@@ -99,8 +99,6 @@ export class DevSettingsMenu {
     protected readonly wordWrap = signal(false);
     protected readonly timeZone = signal('UTC+03:00');
 
-    // The `(dev)` suffix marks the items defined by this demo, so that they are not read as
-    // built-in items of the package.
     readonly items: KbqAgGridSettingsMenuItems = [
         kbqAgGridSettingsMenuColumnsItem(),
         kbqAgGridSettingsMenuSortItem(),

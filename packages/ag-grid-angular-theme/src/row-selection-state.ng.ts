@@ -157,16 +157,6 @@ export class KbqAgGridRowSelectionState {
 
         this.grid.gridReady.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ api }) => this.initSave(api));
 
-        // Subscribes here, in the constructor, rather than registering a native
-        // `api.addEventListener('firstDataRendered', ...)` from inside the `gridReady` callback above.
-        // ag-grid-angular defers emitting both `gridReady` and `firstDataRendered` until after its own
-        // `ngAfterViewInit`, but only for outputs that already have a subscriber at the moment the
-        // *native* grid event fires. Since directive constructors always run before the host
-        // component's `ngAfterViewInit`, this subscription is guaranteed to be attached in time. Doing
-        // this from inside the `gridReady` callback instead is not safe: when row data is available at
-        // grid creation, the native `firstDataRendered` event fires synchronously inside `createGrid()`
-        // — before `gridReady`'s own deferred emission (and therefore this listener registration) ever
-        // runs — so the event would be missed permanently.
         this.grid.firstDataRendered.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => void this.restore());
     }
 
@@ -184,7 +174,6 @@ export class KbqAgGridRowSelectionState {
         const store = this.store();
 
         const save: AgEventListener<unknown, unknown, 'selectionChanged'> = (event) => {
-            // Skips saves triggered by our own restore call to avoid redundant writes.
             if (event.source === 'api') return;
 
             const ids = api
@@ -213,17 +202,10 @@ export class KbqAgGridRowSelectionState {
 
         const ids = await store.getItem(key);
 
-        // The store's `getItem` can be a slow, consumer-provided Promise (e.g. a network round
-        // trip) that resolves after this directive — and the grid api along with it — has already
-        // been torn down; bail out before touching either.
         if (this.destroyed) return;
 
         const idSet = new Set(ids ?? []);
 
-        // Persisted selection is the source of truth — reconcile the grid's current selection to
-        // match it exactly, rather than only adding matches. Only adding would leave any
-        // pre-existing selection (e.g. a default rowSelection config, or a click that raced ahead
-        // of firstDataRendered) stuck selected alongside the restored rows.
         const toSelect: IRowNode[] = [];
         const toDeselect: IRowNode[] = [];
 

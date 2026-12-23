@@ -152,8 +152,6 @@ export class KbqAgGridInfiniteSelection implements AfterContentChecked {
             }
         });
 
-        // Separate input prevents Angular binding from replacing the wrapped datasource
-        // when the upstream creates a new object reference on each data load (e.g. computed()).
         combineLatest([toObservable(this.datasource), this.grid.gridReady])
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(([datasource, { api }]) => {

@@ -3,7 +3,6 @@ import { getAgGridApi } from './utils/api';
 import { drag, waitForRows } from './utils/helpers';
 import { enableDarkTheme } from './utils/theme';
 
-// DevSettingsMenu uses KBQ_AG_GRID_SETTINGS_MENU_LABELS_EN
 const MENU_TITLE = 'Table settings';
 const ITEM_COLUMNS = 'Columns';
 const ITEM_SORT = 'Sorting';
@@ -22,7 +21,6 @@ const getItem = (page: Page, label: string): Locator =>
 const getSortRow = (page: Page, columnName: string): Locator =>
     page.locator('kbq-sort-menu-row').filter({ hasText: columnName });
 
-// The keyboard focus of a sort row lands on its checkbox, which carries the row's role and state.
 const getSortRowCheckbox = (page: Page, columnName: string): Locator =>
     getSortRow(page, columnName).locator('.kbq-column-menu-checkbox');
 
@@ -52,12 +50,10 @@ test.describe('KbqAgGridSettingsMenu', () => {
         await waitForRows(page);
     });
 
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('root level visual', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 700 });
         const api = await getAgGridApi(page);
 
-        // Sorting applied up front, so that the item shows its value, direction and counter.
         await api.evaluate((gridApi) =>
             gridApi.applyColumnState({
                 state: [
@@ -138,7 +134,6 @@ test.describe('KbqAgGridSettingsMenu', () => {
 
     test('the direction button is disabled for a column with a single sorting order', async ({ page }) => {
         await openSortScreen(page);
-        // DevSettingsMenu defines `sortingOrder: ['asc']` for the Status column.
         await getSortRow(page, 'Status').click();
 
         const button = getSortRow(page, 'Status').locator('.kbq-sort-menu-direction-btn');
@@ -146,8 +141,6 @@ test.describe('KbqAgGridSettingsMenu', () => {
         await expect(button).toHaveAttribute('aria-disabled', 'true');
         await expect(button).toHaveAttribute('title', /.+/);
 
-        // Playwright refuses to click an aria-disabled control, so the click is forced to prove
-        // that the handler itself ignores it.
         // eslint-disable-next-line playwright/no-force-option
         await button.click({ force: true });
 
@@ -157,7 +150,6 @@ test.describe('KbqAgGridSettingsMenu', () => {
     test('columns without sorting are not listed', async ({ page }) => {
         await openSortScreen(page);
 
-        // DevSettingsMenu defines `sortable: false` for the Attack type column.
         await expect(getSortRow(page, 'Attack type')).toHaveCount(0);
         await expect(getSortRow(page, 'Title')).toHaveCount(1);
     });
@@ -245,7 +237,6 @@ test.describe('KbqAgGridSettingsMenu', () => {
 
         await expect(page.locator('kbq-settings-menu-item[aria-checked="true"]')).toHaveText(/Normal/);
 
-        // DevSettingsMenu sets `keepOpen: true` on the density values, so selecting one keeps the level open.
         await getItem(page, 'Compact').click();
 
         await expect(page.locator('.kbq-settings-menu-panel-title')).toHaveText(ITEM_DENSITY);
@@ -311,7 +302,6 @@ test.describe('KbqAgGridSettingsMenu', () => {
 
     test('running a leaf item from the keyboard returns the focus to the trigger', async ({ page }) => {
         await openMenu(page);
-        // The menu focuses its first item once it has rendered; move on from there.
         await expect(getItem(page, ITEM_COLUMNS)).toBeFocused();
         await getItem(page, 'Refresh (dev)').focus();
         await page.keyboard.press('Enter');

@@ -17,16 +17,7 @@ const config = {
         'scope-enum': [
             2,
             'always',
-            [
-                ...makeScopeTypesByPath(resolve(__dirname, 'packages')),
-
-                // Dependabot scopes
-                'deps',
-                'deps-dev',
-
-                // NX scopes
-                'release'
-            ]
+            [...makeScopeTypesByPath(resolve(__dirname, 'packages')), 'deps', 'deps-dev', 'release']
         ]
     }
 };

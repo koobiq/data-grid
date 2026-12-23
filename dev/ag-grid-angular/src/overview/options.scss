@@ -34,7 +34,6 @@ select {
         display: none;
     }
 
-    // Chromium can report dimensions for collapsed controls, so CDK would try to focus them.
     details:not([open]) .dev-option {
         display: none;
     }

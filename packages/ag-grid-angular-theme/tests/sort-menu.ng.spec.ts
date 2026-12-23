@@ -123,7 +123,6 @@ const openSortScreen = async (
     result.fixture.componentInstance.grid().emitGridReady(api);
     result.fixture.detectChanges();
 
-    // The menu holds a single section, so the trigger opens the sort screen right away.
     fireEvent.click(result.container.querySelector('.kbq-settings-menu-trigger')!);
 
     await waitFor(() => {
@@ -334,7 +333,6 @@ describe('sort screen of KbqAgGridSettingsMenu', () => {
             const year = createColumnMock({ colId: 'year', headerName: 'Year', sort: 'desc', sortIndex: 0 });
             const country = createColumnMock({ colId: 'country', headerName: 'Country', sort: 'asc' });
             const { container } = await openSortScreen([athlete, year, country], {
-                // The user moved the columns, so the display order differs from the definition order.
                 displayColumns: [country, year, athlete]
             });
 

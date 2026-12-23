@@ -13,7 +13,6 @@ const DEFAULT_COL_DEF: ColDef<DevRowData> = {
     editable: true
 };
 
-// One column per editor provided by AG Grid Community, with the constraints its invalid state is reached through.
 const COLUMN_DEFS: ColDef<DevRowData>[] = [
     {
         field: 'title',

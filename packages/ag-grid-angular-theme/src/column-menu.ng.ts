@@ -165,14 +165,11 @@ export class KbqAgGridColumnMenu implements OnDestroy {
 
         const labels = this.labels();
 
-        // The panel closes itself, so the params handed to the columns panel delegate to the component
-        // that is created right below — hence the mutable reference rather than a direct call.
         let componentRef: ComponentRef<KbqAgGridColumnMenuComponent> | null = null;
         const params: KbqAgGridSettingsMenuParams = {
             api,
             back: () => componentRef?.instance.close(),
             close: () => componentRef?.instance.close(),
-            // The panel keeps its own reset button in the footer, so there is no header reset button to register.
             setResetHandler: () => () => undefined
         };
 

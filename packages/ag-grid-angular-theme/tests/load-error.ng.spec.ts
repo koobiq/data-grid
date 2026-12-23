@@ -219,8 +219,6 @@ describe('KbqAgGridLoadError', () => {
         grid[event].next();
 
         expect(directive.failedAtRow()).toBeNull();
-        // Only the call `fail()` made. The row model resets the count itself, and writing the old
-        // one back afterwards would claim rows the freshly emptied grid does not have.
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(api.setRowCount).toHaveBeenCalledTimes(1);
     });
@@ -231,7 +229,6 @@ describe('KbqAgGridLoadError', () => {
 
         directive.fail(150);
 
-        // The index outlives the model it pointed into, and not every cache reset announces itself.
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
         expect(isFullWidthRow({ rowNode: { rowIndex: 150, data: {} } } as IsFullWidthRowParams)).toBe(false);
         expect(isFullWidthRow(fullWidthParamsAt(150))).toBe(true);
@@ -244,7 +241,6 @@ describe('KbqAgGridLoadError', () => {
         directive.fail(150);
         grid.sortChanged.next();
 
-        // Otherwise a row of the new query landing on that index would be drawn as the banner.
         expect(isFullWidthRow(fullWidthParamsAt(150))).toBe(false);
     });
 
@@ -315,7 +311,6 @@ describe('KbqAgGridLoadError', () => {
     it('leaves the deprecated top level option alone on the current rowSelection API', async () => {
         const { options } = await renderGrid({ rowSelection: { mode: 'multiRow' } });
 
-        // AG Grid only reads the top level option for the legacy string form, and warns about it.
         expect(isRowSelectableOf(options)).toBeUndefined();
     });
 
@@ -434,7 +429,6 @@ describe('KbqAgGridLoadErrorRowComponent', () => {
         fixture.detectChanges();
         component.refresh(params);
 
-        // A refresh that forwarded the raw params would take the consumer's own away again.
         expect(TestFallbackRow.received).toEqual(['kept', 'kept']);
     });
 });

@@ -33,7 +33,6 @@ import { DevOverviewPanel } from './panel.ng';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DevOverviewE2eRoutes {
-    // The router only registers the E2E group in development builds.
     private readonly e2ePaths = (inject(Router).config.find(({ path }) => path === 'e2e')?.children ?? [])
         .flatMap(({ path }) => (path ? [`/e2e/${path}`] : []))
         .sort();

@@ -666,7 +666,6 @@ describe('KbqAgGridSettingsMenu', () => {
                 rowTab();
             });
 
-            // `fireEvent` returns `false` when a listener prevented the default action.
             const notPrevented = fireEvent.keyDown(container.querySelector('.kbq-column-menu-action-btn')!, {
                 key: 'Tab'
             });
@@ -685,7 +684,6 @@ describe('KbqAgGridSettingsMenu', () => {
 
             await openMenu(container);
 
-            // Stands in for change detection that runs between the item listener and the document listener.
             const label = container.querySelector('.kbq-settings-menu-item-label')!;
 
             label.addEventListener('click', () => label.remove());

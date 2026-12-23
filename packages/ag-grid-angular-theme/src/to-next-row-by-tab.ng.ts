@@ -29,8 +29,6 @@ export class KbqAgGridToNextRowByTab {
     private toNextRowByTab({ previousCellPosition, api, backwards }: TabToNextCellParams): CellPosition | boolean {
         const { rowIndex, column, rowPinned } = previousCellPosition;
 
-        // Moving forward from the last row leaves Tab to the browser. Moving backwards from the first row
-        // returns row -1, which AG Grid resolves to the header.
         if (!backwards && rowIndex >= api.getDisplayedRowCount() - 1) return false;
 
         return { rowIndex: backwards ? rowIndex - 1 : rowIndex + 1, column, rowPinned };

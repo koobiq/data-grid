@@ -1,8 +1,6 @@
 @use 'ag-grid-community/styles' as ag;
 @include ag.grid-styles(
     (
-        // Full AG Grid variables list:
-        // https://www.ag-grid.com/archive/32.3.8/angular-data-grid/global-style-customisation-variables/
         theme: koobiq,
         --ag-background-color: transparent,
         --ag-foreground-color: var(--kbq-foreground-contrast-secondary),
@@ -25,26 +23,18 @@
         --ag-popup-shadow: var(--kbq-shadow-popup),
         --ag-side-bar-panel-width: 250px,
         --ag-data-color: var(--kbq-foreground-contrast),
-        // Cell
         --ag-cell-horizontal-padding: var(--ag-grid-size),
         --ag-cell-widget-spacing: var(--ag-grid-size),
-        // Icon
-        // @TODO Should be refactored, by adding css variables to the font-family and icon unicode names (#DS-3601)
         --ag-icon-font-family: 'Koobiq Icons',
         --ag-icon-size: var(--kbq-size-l),
         --ag-icon-font-code-aggregation: '\f572',
         --ag-icon-font-code-arrows: '\f53d',
         --ag-icon-font-code-paste: '',
         --ag-icon-font-code-color-picker: '',
-        // Overridden by _ag-svg-icons
         --ag-icon-font-code-checkbox-checked: '',
-        // Overridden by _ag-svg-icons
         --ag-icon-font-code-checkbox-indeterminate: '',
-        // Overridden by _ag-svg-icons
         --ag-icon-font-code-checkbox-unchecked: '',
-        // Overridden by _ag-svg-icons
         --ag-icon-font-code-radio-button-off: '',
-        // Overridden by _ag-svg-icons
         --ag-icon-font-code-radio-button-on: '',
         --ag-icon-font-code-aasc: '\f5d0',
         --ag-icon-font-code-adesc: '\f5cd',
@@ -95,46 +85,33 @@
         --ag-icon-font-code-small-left: '\f5ce',
         --ag-icon-font-code-small-down: '\f5cd',
         --ag-icon-font-code-save: '\f554',
-        // Column
         --ag-column-hover-color: var(--kbq-states-background-transparent-hover),
         --ag-column-select-indent-size: var(--ag-icon-size),
-        // Header
         --ag-header-background-color: var(--ag-background-color),
         --ag-header-height: var(--kbq-size-4xl),
         --ag-header-foreground-color: var(--ag-foreground-color),
-        // Selected tab
         --ag-selected-tab-underline-color: var(--ag-theme-koobiq-active-color),
         --ag-selected-tab-underline-width: 2px,
         --ag-selected-tab-underline-transition-speed: 0.3s,
-        // Row
         --ag-row-height: var(--kbq-size-4xl),
-        // Overridden by _ag-row-highlight
         --ag-row-hover-color: transparent,
-        // Overridden by _ag-row-highlight
         --ag-selected-row-background-color: transparent,
-        // Border
         --ag-border-color: transparent,
         --ag-border-radius: var(--kbq-size-border-radius),
-        // Borders
         --ag-borders: solid var(--kbq-size-border-width),
         --ag-borders-side-button: none,
-        // Font
         --ag-font-family: var(--kbq-font-family-base),
         --ag-font-size: var(--kbq-typography-text-normal-font-size),
-        // Toggle button
         --ag-toggle-button-height: 18px,
         --ag-toggle-button-width: 28px,
-        // Checkbox
         --ag-checkbox-unchecked-color: var(--kbq-line-contrast-fade),
         --ag-checkbox-background-color: var(--ag-background-color),
         --ag-checkbox-checked-color: var(--ag-theme-koobiq-active-color),
         --ag-checkbox-border-radius: var(--kbq-size-xxs),
         --ag-checkbox-indeterminate-color: var(--ag-theme-koobiq-active-color),
-        // Widget
         --ag-widget-container-vertical-padding: calc(var(--ag-grid-size) * 2),
         --ag-widget-container-horizontal-padding: calc(var(--ag-grid-size) * 2),
         --ag-widget-vertical-spacing: calc(var(--ag-grid-size) * 1.5),
-        // Input
         --ag-input-focus-border-color: var(--kbq-states-line-focus-theme),
         --ag-input-border-color: var(--kbq-line-contrast-fade),
         --ag-input-border-color-invalid: var(--kbq-line-error),
@@ -142,12 +119,10 @@
         --ag-input-focus-box-shadow: 0 0 0.1px var(--kbq-size-border-width) var(--ag-input-focus-border-color),
         --ag-input-disabled-border-color: var(--kbq-states-line-disabled),
         --ag-input-disabled-background-color: var(--kbq-states-background-disabled),
-        // Header column resize
         --ag-header-column-resize-handle-display: block,
         --ag-header-column-resize-handle-width: var(--kbq-size-border-width),
         --ag-header-column-resize-handle-height: var(--kbq-size-l),
         --ag-header-column-resize-handle-color: var(--kbq-line-contrast-fade),
-        // Range selection
         --ag-range-selection-background-color: rgba(33, 150, 243, 0.2),
         --ag-range-selection-background-color-2: rgba(33, 150, 243, 0.36),
         --ag-range-selection-background-color-3: rgba(33, 150, 243, 0.49),
@@ -168,17 +143,10 @@
 
         background-color: var(--ag-theme-koobiq-row-background-color);
 
-        // Prevent interaction with the row when it contains a skeleton loader. The next rule does not make this one
-        // redundant: AG Grid never removes `row-id`, so a row that loses its data in place keeps it. The two stay
-        // apart because a browser without `:has()` would drop a rule listing both.
         &:has(.kbq-ag-grid-skeleton-cell-renderer) {
             pointer-events: none;
         }
 
-        // AG Grid inserts a row ahead of its cell renderers and rebuilds every row without data whenever a page lands,
-        // so waiting for the skeleton would leave a moment for the row under the cursor to catch `ag-row-hover`. The
-        // missing `row-id` is there from the start. Full width rows stay out: the error row of `KbqAgGridLoadError`
-        // has no data either, and its retry link has to stay clickable.
         &:not([row-id], .ag-full-width-row) {
             pointer-events: none;
         }
@@ -208,9 +176,6 @@
         }
     }
 
-    // ag-grid keeps `ag-row-focus` on the last focused row after focus leaves it, so the row is highlighted only
-    // while it contains focus. The check runs on the root, because pinned columns split a row into several `.ag-row`.
-    // The selector is more specific than the selected row rules above, so the focus background wins over selection.
     .ag-root-wrapper:has(.ag-row-focus:focus-within) .ag-row-focus {
         --ag-theme-koobiq-row-background-color: var(--kbq-background-theme-less);
 
@@ -223,10 +188,6 @@
         }
     }
 
-    // `:active` matches only the pressed element, while pinned columns split a row into several `.ag-row`, so the
-    // active background would stop at the edge of the pressed section and leave the rest of the row in its hover
-    // colour. The pressed row is the hovered one and ag-grid sets `ag-row-hover` on every part of it, so the active
-    // background is passed on to the parts the pointer is not over. Each rule outweighs the hover rule of its state.
     .ag-root-wrapper:has(.ag-row-hover:active) .ag-row-hover {
         --ag-theme-koobiq-row-background-color: var(--kbq-states-background-transparent-active);
 
@@ -283,8 +244,6 @@
 }
 
 @mixin _ag-row-join-highlighted($selectors) {
-    // A filled expanded row (`kbqAgGridRowDetailFilled`) ignores selection and focus, so it never joins its neighbours.
-    // `:where()` keeps the exclusion out of the specificity, so the cascade stays exactly as it is for other rows.
     $highlighted: ':is(#{$selectors}):where(:not(.kbq-ag-grid-row-detail-row_filled))';
 
     &#{$highlighted}:has(+ #{$highlighted}) {
@@ -322,8 +281,6 @@
         @include _ag-row-join-highlighted('.ag-row-selected');
     }
 
-    // The focused row is highlighted only while it contains focus (see `_ag-row-highlight`), and only then it joins
-    // the highlighted rows next to it.
     .ag-root-wrapper:has(.ag-row-focus:focus-within) .ag-row {
         @include _ag-row-join-highlighted('.ag-row-selected, .ag-row-focus');
     }
@@ -558,7 +515,6 @@
             padding: 0 10px;
             border-radius: var(--ag-border-radius);
 
-            // Marks both the currently chosen value (on open) and the hovered/keyboard-navigated item
             &.ag-active-item {
                 background-color: var(--kbq-states-background-transparent-hover);
             }
@@ -594,24 +550,18 @@
         border-bottom: var(--ag-theme-koobiq-border);
     }
 
-    // The grid sets the header height to the height of its rows plus the border width it measures, and the rule it
-    // measures that width with exists only in the Theming API. Under a legacy theme the width comes out as 0, so
-    // the border is placed on top of the given height, otherwise it would cover the bottom of the header rows.
     .ag-header {
         box-sizing: content-box;
     }
 }
 
-// The grid sets `content-visibility: auto` on its wrapper since AG Grid 35.3. A grid that starts on a busy page can
-// then stay blank for good: its rows get no layout boxes, and neither scrolling nor resizing brings them back.
 @mixin _ag-root-wrapper() {
     .ag-root-wrapper.ag-layout-normal {
+        // WARNING: AG Grid 35.3+ defaults to content-visibility: auto, which can leave the grid permanently blank.
         content-visibility: visible;
     }
 }
 
-// The simple filter body has laid out its items with a flex gap since AG Grid 35.1. The empty wrapper of the popup
-// resizers counts as an item, which adds the gap to the bottom padding. The resizers themselves are out of the flow.
 @mixin _ag-simple-filter-body() {
     .ag-simple-filter-body-wrapper .ag-resizer-wrapper {
         display: contents;
@@ -631,11 +581,6 @@
         min-height: calc(var(--ag-grid-size) * 4);
         border-radius: var(--ag-border-radius);
         padding: var(--kbq-size-xs) var(--kbq-size-m);
-
-        // The browser stylesheet resets the letter spacing and the font features of a form control instead of letting
-        // it inherit them, so a value read wider in an editor or a filter than the same value in a cell. The control
-        // takes the level in full, as `.kbq-input` and `.kbq-textarea` of @koobiq/angular-components do, with the font
-        // family and size of the cells, so that a grid with its own `--ag-font-size` sets its editors in it as well.
         font-family: var(--ag-font-family);
         font-size: var(--ag-font-size);
         font-weight: var(--kbq-typography-text-normal-font-weight);
@@ -645,8 +590,6 @@
         font-feature-settings: var(--kbq-typography-text-normal-font-feature-settings);
         color: var(--ag-data-color);
 
-        // Only an input takes the custom validity that `:invalid` reads. AG Grid marks an invalid textarea, the large
-        // text editor, with `aria-invalid` instead.
         &:is(:invalid, [aria-invalid='true']) {
             --ag-input-focus-box-shadow: none;
             --ag-background-color: var(--kbq-background-error-less);
@@ -659,16 +602,12 @@
     }
 }
 
-// The browser draws the picker button of a date field in an icon of its own, dark in the dark theme as well. The field
-// shows the icon and the colours of the toggle of `kbq-datepicker` of @koobiq/angular-components instead. Selected by
-// type: the date cell editors render an `ag-date-field-input`, while the date filter renders a text field of that type.
 @mixin _ag-date-field() {
     input[class^='ag-']:is([type='date'], [type='datetime-local']) {
         --ag-theme-koobiq-date-picker-icon-fill: var(--kbq-icon-contrast-fade);
         --ag-theme-koobiq-date-picker-icon-fill-hover: var(--kbq-states-icon-contrast-fade-hover);
         --ag-theme-koobiq-date-picker-icon-fill-active: var(--kbq-states-icon-contrast-fade-active);
 
-        // The calendar the button opens is drawn by the browser too, in the colour scheme of the field.
         @include _dark-theme {
             color-scheme: dark;
         }
@@ -679,7 +618,6 @@
             --ag-theme-koobiq-date-picker-icon-fill-active: var(--kbq-states-icon-error-active);
         }
 
-        // kbq-calendar-o_16 of @koobiq/icons
         &::-webkit-calendar-picker-indicator {
             width: var(--ag-icon-size);
             height: var(--ag-icon-size);
@@ -702,7 +640,6 @@
 
 @mixin _ag-header-cell-border() {
     .ag-header-cell {
-        // Analogous to .ag-cell, to ensure they are always the same size
         border: var(--kbq-size-border-width) solid transparent;
     }
 }
@@ -718,7 +655,6 @@
             order: 1;
         }
 
-        // Should always be after the sort icon
         .ag-sort-order {
             order: 2;
             color: var(--kbq-foreground-contrast);
@@ -727,11 +663,6 @@
 }
 
 @mixin _ag-row-full-width() {
-    // A row is exactly as wide as the sum of its columns, so on a grid whose columns do not fill the
-    // center section the rest of every row is left unpainted: the hover, selection and focus
-    // backgrounds stop short of the right edge and the grid background shows through the gap - next
-    // to a right pinned column it reads as a white band cut into the row. The row is stretched to the
-    // width of the section instead. Once the columns overflow it, both declarations do nothing.
     .ag-center-cols-container {
         min-width: 100%;
 
@@ -753,8 +684,6 @@
         border-radius: unset;
         box-shadow: unset;
 
-        // An editor starts the value at the horizontal padding of the cell, where the cell showed it, so the text does
-        // not jump sideways once editing starts. A field outside a cell keeps its own, wider padding.
         @include ag.text-input {
             border-radius: unset;
             box-shadow: unset;
@@ -769,7 +698,6 @@
             border: unset;
         }
 
-        // AG Grid pads the wrapper with half the cell padding on the start side, and the display adds the other half.
         .ag-select .ag-picker-field-display {
             margin-left: calc(var(--ag-cell-horizontal-padding) / 2);
             margin-right: calc(var(--ag-cell-horizontal-padding) / 2);
@@ -788,7 +716,6 @@
 }
 
 @mixin _ag-body-scrollbar {
-    // @TODO Should update CSS variables (#DS-3668)
     .ag-body-vertical-scroll .ag-body-vertical-scroll-viewport,
     .ag-body-horizontal-scroll .ag-body-horizontal-scroll-viewport {
         --ag-theme-koobiq-scrollbar-offset: 3px;
@@ -802,7 +729,6 @@
         }
 
         &::-webkit-scrollbar {
-            // https://github.com/ag-grid/ag-grid/blob/v32.3.8/community-modules/theming/src/styles/core/css/general.css#L130
             display: unset;
 
             &:vertical {
@@ -822,8 +748,6 @@
             background-color: var(--ag-theme-koobiq-scrollbar-thumb-color);
             border-radius: var(--kbq-size-border-radius);
             border: var(--ag-theme-koobiq-scrollbar-offset) solid var(--ag-theme-koobiq-scrollbar-track-color);
-
-            // https://stackoverflow.com/a/16829330/6386666
             background-clip: content-box;
 
             &:vertical {
@@ -851,9 +775,7 @@
             }
         }
 
-        // For Firefox compatibility
         @supports not selector(::-webkit-scrollbar) {
-            // https://github.com/ag-grid/ag-grid/blob/v32.3.8/community-modules/theming/src/styles/core/css/general.css#L133
             scrollbar-width: unset;
             scrollbar-color: var(--ag-theme-koobiq-scrollbar-thumb-color) var(--ag-theme-koobiq-scrollbar-track-color);
 
@@ -939,7 +861,6 @@
 }
 
 @mixin _ag-row-actions-overlay() {
-    // Based on `KbqAgGridRowActions` directive
     .kbq-ag-grid-row-actions-overlay {
         background:
             linear-gradient(to right, transparent 0%, var(--ag-theme-koobiq-row-background-color) 70%),
@@ -965,7 +886,6 @@
         }
     }
 
-    // Based on `KbqAgGridSkeletonCellRenderer` component
     .kbq-ag-grid-skeleton-cell-renderer {
         display: flex;
         align-items: center;
@@ -983,8 +903,6 @@
             --kbq-ag-grid-skeleton-animation-wave-end: var(--kbq-skeleton-animation-wave-end);
 
             display: block;
-
-            // Set per cell by `KbqAgGridSkeletonCellRenderer`, so bars imitate content of differing length.
             width: var(--kbq-ag-grid-skeleton-bar-width, 100%);
             height: var(--kbq-size-l);
             border-radius: var(--kbq-ag-grid-skeleton-border-radius);
@@ -1006,8 +924,6 @@
                     var(--kbq-ag-grid-skeleton-animation-wave-center) 50%,
                     var(--kbq-ag-grid-skeleton-animation-wave-end) 100%
                 );
-
-                // The delay is set per cell by `KbqAgGridSkeletonCellRenderer`, so bars share one clock.
                 animation: kbq-ag-grid-skeleton-wave var(--kbq-ag-grid-skeleton-animation-duration) ease-in
                     var(--kbq-ag-grid-skeleton-animation-delay, 0ms) infinite;
             }
@@ -1017,26 +933,19 @@
 
 @mixin _ag-skeleton-selection() {
     .ag-cell-wrapper:has(.kbq-ag-grid-skeleton-selection-cell) {
-        // Hiding the checkbox leaves the wrapper with nothing to take its height from, so it would
-        // collapse to the skeleton's own height and pull the cell's contents out of line.
         height: 100%;
 
-        // AG Grid renders its own checkbox next to the cell renderer rather than letting the
-        // renderer replace it. While the row has no data the skeleton stands in for it.
         > .ag-selection-checkbox {
             display: none;
         }
     }
 
-    // Based on `KbqAgGridSkeletonSelectionCellComponent` component
     .kbq-ag-grid-skeleton-selection-cell {
         display: flex;
         align-items: center;
         width: 100%;
         height: 100%;
 
-        // A square the size of the checkbox it stands in for, rather than a full-width bar. Left
-        // aligned, so it lands exactly where the real checkbox does once the row has loaded.
         .kbq-ag-grid-skeleton-cell-renderer {
             flex: 0 0 auto;
             width: var(--kbq-size-l);
@@ -1044,7 +953,6 @@
     }
 }
 
-// Based on `KbqAgGridLoadingOverlay` directive
 @mixin _ag-loading-overlay() {
     .kbq-ag-grid-loading-overlay {
         position: absolute;
@@ -1075,19 +983,13 @@
             flex: 1;
         }
 
-        // The first column keeps a fixed size while the rest share the remaining space, so the
-        // placeholder reads like a grid whose first column holds an identifier.
         .kbq-ag-grid-skeleton-row > .kbq-ag-grid-skeleton-cell-renderer:first-child {
             flex: 0 0 var(--kbq-ag-grid-skeleton-first-col-width);
         }
     }
 }
 
-// Based on `KbqAgGridLoadErrorRowComponent` component
 @mixin _ag-load-error-row() {
-    // AG Grid positions rows with `transform`, which makes each row a stacking context at level 0.
-    // `_ag-pinned-column-border()` raises the pinned containers to `z-index: 1` while the grid is
-    // scrolled horizontally, so their 1px shadow would otherwise be painted across the banner.
     .ag-row:has(.kbq-ag-grid-load-error-row) {
         z-index: 2;
     }
@@ -1098,21 +1000,12 @@
     }
 
     .kbq-ag-grid-load-error-row {
-        // A custom element defaults to `display: inline`, and an inline box paints its background
-        // only behind its own text. The backing below has to cover the whole row.
         display: block;
         box-sizing: border-box;
         width: 100%;
-
-        // Matches the grid row height, so the banner keeps up when the row height changes.
         height: 100%;
 
-        // Only on the failed row: the same component renders every other full width row by handing
-        // it to the consumer's own renderer, and that one must not be given a background.
         &.kbq-ag-grid-load-error-row_error {
-            // Opaque base under the error tint, which is translucent in some token builds. The
-            // banner covers the pinned column containers, and without this their separators and
-            // the cells behind them show through it.
             background: var(--kbq-background-bg);
         }
 
@@ -1130,10 +1023,6 @@
 
         .kbq-ag-grid-load-error-row__icon {
             flex-shrink: 0;
-
-            // Stated rather than inherited from the row: an app that also uses @koobiq/components
-            // gets `.kbq-icon { color: var(--kbq-icon-contrast) }` from the icon theme, which
-            // would otherwise leave this one the default dark while the message beside it is red.
             color: var(--kbq-icon-error);
         }
 
@@ -1150,10 +1039,6 @@
             padding: 0;
             color: var(--kbq-foreground-theme);
             font: inherit;
-
-            // A pseudo link, as `kbq-link[pseudo]` is: no rule at rest. The underline is declared
-            // all the same and only coloured in on hover, so the label does not shift when it
-            // appears.
             text-decoration-line: underline;
             text-decoration-color: transparent;
             text-decoration-thickness: var(--kbq-size-border-width);
@@ -1193,7 +1078,6 @@
         }
     }
 
-    // Based on `KbqAgGridColumnMenu`
     .kbq-ag-grid-column-menu-overlay {
         position: absolute;
         top: 0;
@@ -1208,12 +1092,9 @@
         justify-content: end;
         pointer-events: none;
         z-index: 1;
-
-        // .ag-header-cell-resize width
         padding-right: var(--kbq-size-s);
     }
 
-    // Based on `KbqAgGridColumnMenuPanel`
     .kbq-ag-grid-column-menu-panel {
         display: block;
         height: 100%;
@@ -1301,8 +1182,6 @@
         border: none;
         outline: none;
         background: transparent;
-
-        // A form control does not inherit the letter spacing and the font features, see `_ag-text-field`.
         font-family: var(--kbq-typography-text-normal-font-family);
         font-size: var(--kbq-typography-text-normal-font-size);
         font-weight: var(--kbq-typography-text-normal-font-weight);
@@ -1490,8 +1369,6 @@
         &.cdk-drag-preview {
             transition: none;
             animation: kbq-column-menu-preview-in 120ms cubic-bezier(0, 0, 0.2, 1) both;
-
-            // For box-shadow to be visible outside the wrapper
             padding: var(--kbq-size-m);
 
             .kbq-column-menu-row-wrapper {
@@ -1538,7 +1415,6 @@
         border-radius: var(--ag-checkbox-border-radius, var(--kbq-size-xxs));
         background-color: var(--kbq-column-menu-checkbox-background);
 
-        // The focused row is highlighted by its background.
         &:focus {
             outline: none;
         }
@@ -1726,7 +1602,6 @@
         }
     }
 
-    // Based on `KbqAgGridSettingsMenu`
     .kbq-ag-grid-settings-menu-overlay {
         position: absolute;
         top: 0;
@@ -1741,18 +1616,13 @@
         justify-content: end;
         pointer-events: none;
         z-index: 1;
-
-        // .ag-header-cell-resize width
         padding-right: var(--kbq-size-s);
     }
 
-    // An auto-height grid can shrink to just a few rows. Let the menu extend past
-    // them while keeping the viewport limit on the panel.
     .ag-root-wrapper.ag-layout-auto-height ~ .kbq-ag-grid-settings-menu-overlay {
         --kbq-settings-menu-panel-max-height: 100vh;
     }
 
-    // Based on `KbqAgGridSettingsMenuPanel`
     .kbq-ag-grid-settings-menu-panel {
         display: block;
         height: 100%;
@@ -1801,19 +1671,16 @@
         z-index: 100;
         overflow: hidden;
 
-        // The viewport always limits the panel. Fixed-height grids also limit it to the grid body.
         --kbq-settings-menu-panel-available-height: min(
             calc(var(--kbq-settings-menu-panel-max-height, 60vh) - var(--kbq-size-xxs)),
             calc(var(--kbq-settings-menu-panel-viewport-space, 100vh) - var(--kbq-size-xxs))
         );
 
-        // The height limits the content box, so the borders are taken out of the available space.
         max-height: calc(var(--kbq-settings-menu-panel-available-height) - var(--kbq-size-border-width) * 2);
         display: flex;
         flex-direction: column;
     }
 
-    // Equal side columns keep the title centered whichever header buttons are rendered.
     .kbq-settings-menu-panel-header {
         display: grid;
         grid-template-columns: var(--kbq-size-4xl) minmax(0, 1fr) var(--kbq-size-4xl);
@@ -1844,7 +1711,6 @@
         border-radius: var(--kbq-size-border-radius);
     }
 
-    // The click zone takes the full header height, the focus ring outlines the inner bounds of the icon.
     .kbq-settings-menu-header-btn {
         --kbq-settings-menu-header-btn-focus-width: 2px;
 
@@ -1857,7 +1723,6 @@
         outline: none;
         cursor: pointer;
 
-        // Overrides the menu-wide icon colour set on `.kbq-settings-menu .kbq-icon`.
         .kbq-settings-menu-header-btn-icon {
             color: var(--kbq-icon-contrast);
         }
@@ -1916,15 +1781,12 @@
         letter-spacing: var(--kbq-typography-text-normal-letter-spacing);
         color: var(--kbq-foreground-contrast);
 
-        // Focus is moved to an item as soon as a level renders, so the highlight follows
-        // `:focus-visible`: a menu opened with the mouse shows no active item.
         &:hover,
         &:focus-visible {
             background: var(--kbq-states-background-transparent-hover);
             outline: none;
         }
 
-        // Overrides the menu-wide icon colour set on `.kbq-settings-menu .kbq-icon`.
         .kbq-settings-menu-item-icon,
         .kbq-settings-menu-item-check {
             flex-shrink: 0;
@@ -1962,8 +1824,6 @@
         color: var(--kbq-foreground-contrast-secondary);
     }
 
-    // The direction belongs to the value it follows, so it keeps the 2px of the design instead of
-    // the gap of the item; the counter is a value of its own and keeps that gap.
     .kbq-settings-menu-item-value-suffix {
         margin-left: calc(var(--kbq-size-3xs) - var(--kbq-size-s));
     }
@@ -1979,14 +1839,11 @@
         background: var(--kbq-line-contrast-less);
     }
 
-    // Screens are laid out by the panel itself, their host element only groups the markup.
     .kbq-ag-grid-columns-panel,
     .kbq-ag-grid-sort-panel {
         display: contents;
     }
 
-    // The sort direction button keeps its tooltip when the direction is locked, so it stays
-    // interactive and is only styled as disabled.
     .kbq-column-menu-action-btn_disabled {
         opacity: 0.4;
         cursor: not-allowed;
@@ -1994,7 +1851,6 @@
 }
 
 @mixin _ag-row-group-cell-renderer() {
-    // Based on `KbqAgGridRowGroupCellRenderer` component
     .kbq-ag-grid-group-cell-renderer {
         display: block;
         width: 100%;
@@ -2038,9 +1894,7 @@
 }
 
 @mixin _ag-tree-data() {
-    // Based on `KbqAgGridTreeCell`
     .ag-cell:has(.kbq-ag-grid-tree-cell) {
-        // The settings trigger covers the header only. Keep the last column's body usable at narrow widths.
         padding-inline: calc(var(--kbq-size-xxs) - var(--kbq-size-border-width)) var(--ag-cell-horizontal-padding);
     }
 
@@ -2097,27 +1951,14 @@
 }
 
 @mixin _ag-row-detail() {
-    // Based on `KbqAgGridRowDetail` directive and `KbqAgGridRowDetailCellRenderer` component
     .ag-row.kbq-ag-grid-row-detail-row {
-        // The panel is laid out at its full height as soon as the row is expanded, but the row only grows to it a task
-        // later, once the panel is measured, and then grows over time while rows animate (see below). Clipping keeps
-        // the panel from being painted over the rows below in the meantime. A clip path rather than `overflow`:
-        // `hidden` makes the row a scroll container, which would break the sticky panel and the sticky row actions
-        // overlay, and `clip` follows the row's rounded corners, cutting off detail content that reaches them.
         clip-path: inset(0);
 
-        // An expanded row is as tall as its cells plus the detail panel, so the cells are pinned
-        // back to the height the row has while collapsed and the panel starts right below them.
         .ag-cell {
             height: var(--kbq-ag-grid-row-detail-row-height, var(--ag-row-height));
         }
     }
 
-    // With `animateRows` AG Grid slides the rows below a resized row into place, but animates the height only of rows it
-    // rendered while scrolling (`ag-after-created`). Any other expanded row would take its full height at once, with
-    // its panel and background over the rows still sliding down. Every expanded row gets the transitions of
-    // `ag-after-created` instead, so its bottom edge moves in step with the row below it. A collapsed row keeps the
-    // class until it has closed, so this goes for closing too (see `KbqAgGridRowDetail.closePanel`).
     .ag-row-animation .ag-row.kbq-ag-grid-row-detail-row {
         transition:
             transform 0.4s,
@@ -2126,9 +1967,6 @@
             opacity 0.2s;
     }
 
-    // `kbqAgGridRowDetailSticky`: instead of stretching across every column, the expanded part keeps
-    // to the visible width of the grid and stays there while the columns scroll. Sticky needs the
-    // panel in normal flow, hence the margin in place of the offset used by the default layout.
     .kbq-ag-grid-row-detail.kbq-ag-grid-row-detail_sticky {
         --kbq-ag-grid-row-detail-outline-width: 2px;
 
@@ -2139,17 +1977,12 @@
         margin-top: var(--kbq-ag-grid-row-detail-row-height, var(--ag-row-height));
         overflow: auto;
 
-        // Focusable as a scrollable region (see `KbqAgGridRowDetail.attachPanel`). The panel ends at the bottom edge of
-        // the row, which clips it, so a ring drawn outside the panel would lose its bottom side: it is drawn inside.
         &:focus-visible {
             outline: var(--kbq-ag-grid-row-detail-outline-width) solid var(--kbq-states-line-focus-theme);
             outline-offset: calc(var(--kbq-ag-grid-row-detail-outline-width) * -1);
         }
     }
 
-    // `kbqAgGridRowDetailFilled`: an expanded row keeps one static fill instead of reacting to hover, active, selection
-    // and focus. `!important` because each of those states sets this same property with a more specific selector (see
-    // `_ag-row-highlight`), and every consumer of the property, such as the row actions overlay, has to see the fill too.
     .ag-row.kbq-ag-grid-row-detail-row_filled {
         --ag-theme-koobiq-row-background-color: var(--kbq-background-contrast-less) !important;
     }
@@ -2159,9 +1992,6 @@
         top: var(--kbq-ag-grid-row-detail-row-height, var(--ag-row-height));
         left: 0;
         width: 100%;
-
-        // Transparent, so the row's own hover, selection and focus background covers the
-        // expanded part as well.
         background: transparent;
     }
 
@@ -2197,7 +2027,6 @@
         }
     }
 
-    // Keeps values aligned in rows that cannot be expanded (see `kbqAgGridRowDetailComponent`).
     .kbq-ag-grid-row-detail-cell-renderer__toggle-placeholder {
         flex: none;
         width: var(--kbq-size-l);

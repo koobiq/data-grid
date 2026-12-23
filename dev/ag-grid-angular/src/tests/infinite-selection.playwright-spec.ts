@@ -10,8 +10,6 @@ const getState = async (page: Page): Promise<{ selectAll: boolean; excludedIds: 
     return JSON.parse(text ?? '{}') as { selectAll: boolean; excludedIds: string[] };
 };
 
-// Wait until row data is actually loaded (skeleton cells in row 0 are gone).
-// In InfiniteRowModel, row elements appear in the DOM before data arrives (skeleton state).
 const waitForDataLoaded = async (page: Page): Promise<void> => {
     await expect(getRow(page, 0)).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.ag-row[row-index="0"] .kbq-ag-grid-skeleton-cell')).toHaveCount(0, { timeout: 10_000 });
@@ -20,7 +18,6 @@ const waitForDataLoaded = async (page: Page): Promise<void> => {
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
 
 test.describe('KbqAgGridInfiniteSelection', () => {
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('initial state', async ({ page }) => {
         await page.goto('/e2e/infinite-selection');
         await waitForDataLoaded(page);
@@ -55,11 +52,9 @@ test.describe('KbqAgGridInfiniteSelection', () => {
 
         await getHeaderCheckbox(page).click();
 
-        // Rows are selected asynchronously via wrapDatasource successCallback — use retry assertion.
         await waitForRowSelected(page, 0);
         await waitForRowSelected(page, 1);
 
-        // Angular can render the state after AG Grid has marked the rows as selected.
         await expect.poll(async () => getState(page)).toEqual({ selectAll: true, excludedIds: [] });
     });
 
@@ -68,12 +63,10 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await waitForDataLoaded(page);
 
         await getHeaderCheckbox(page).click();
-        await waitForRowSelected(page, 0); // ensure first click took effect before second
+        await waitForRowSelected(page, 0);
 
         await getHeaderCheckbox(page).click();
 
-        // Wait for the state signal to reflect deselection — more reliable than the DOM class,
-        // which can clear before the Angular signal flushes in slower CI environments.
         await expect(page.getByTestId('e2eInfiniteSelectionState')).toContainText('"selectAll": false');
 
         const state = await getState(page);
@@ -90,7 +83,6 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await waitForRowSelected(page, 0);
         await toggleRowSelection(page, 0);
 
-        // Wait for the state signal to reflect the exclusion before reading it.
         await expect(page.getByTestId('e2eInfiniteSelectionState')).not.toContainText('"excludedIds": []');
 
         const state = await getState(page);
@@ -116,19 +108,17 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await page.goto('/e2e/infinite-selection');
         await waitForDataLoaded(page);
 
-        await getHeaderCheckbox(page).click(); // select all → checked
+        await getHeaderCheckbox(page).click();
         await waitForRowSelected(page, 0);
-        await toggleRowSelection(page, 0); // uncheck row 0 → indeterminate
+        await toggleRowSelection(page, 0);
 
         const isIndeterminateBefore = await getHeaderCheckbox(page).evaluate(
             (el: HTMLInputElement) => el.indeterminate
         );
         expect(isIndeterminateBefore).toBe(true);
 
-        await getHeaderCheckbox(page).click(); // click indeterminate → should deselect all
+        await getHeaderCheckbox(page).click();
 
-        // Wait for the state signal to reflect deselection — more reliable than the DOM class,
-        // which can clear before the Angular signal flushes in slower CI environments.
         await expect(page.getByTestId('e2eInfiniteSelectionState')).toContainText('"selectAll": false');
 
         const state = await getState(page);
@@ -159,7 +149,6 @@ test.describe('KbqAgGridInfiniteSelection', () => {
     });
 
     test('auto-selects a block that loads only after select-all (not in initial viewport)', async ({ page }) => {
-        // Small viewport: ~4 rows visible → only block 0 (rows 0-9) loads initially.
         await page.setViewportSize({ width: 1280, height: 200 });
         await page.goto('/e2e/infinite-selection');
         await waitForDataLoaded(page);
@@ -167,13 +156,10 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await getHeaderCheckbox(page).click();
         await waitForRowSelected(page, 0);
 
-        // Scroll far past the initial viewport to trigger loading of blocks 2+ (rows 20+).
         await page.locator('.ag-body-viewport').evaluate((el: Element) => {
             el.scrollTop = 10000;
         });
 
-        // Rows in a block that didn't exist at select-all time must be auto-selected.
-        // Datasource has a 300 ms delay, so allow generous timeout.
         await waitForRowSelected(page, 20);
         await waitForRowSelected(page, 21);
     });
@@ -201,9 +187,9 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await page.keyboard.press('Control+a');
         await waitForRowSelected(page, 0);
 
-        await page.keyboard.press('Control+a'); // already all selected — should stay selected
+        await page.keyboard.press('Control+a');
         // eslint-disable-next-line playwright/no-wait-for-timeout
-        await page.waitForTimeout(200); // give time for any (unexpected) state change
+        await page.waitForTimeout(200);
 
         const state = await getState(page);
         expect(state.selectAll).toBe(true);
@@ -216,12 +202,12 @@ test.describe('KbqAgGridInfiniteSelection', () => {
         await waitForDataLoaded(page);
 
         await getCell(page, 0, 'title').click();
-        await page.keyboard.press('Control+a'); // select all → checked
+        await page.keyboard.press('Control+a');
         await waitForRowSelected(page, 0);
-        await toggleRowSelection(page, 0); // uncheck row 0 → indeterminate
+        await toggleRowSelection(page, 0);
 
         await page.keyboard.press('Control+a');
-        await waitForRowSelected(page, 0); // row 0 should become selected again
+        await waitForRowSelected(page, 0);
 
         const state = await getState(page);
         expect(state.selectAll).toBe(true);

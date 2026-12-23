@@ -139,7 +139,6 @@ type ColumnSection = 'pinnedLeft' | 'visible' | 'pinnedRight' | 'hidden';
                     </button>
                 }
                 @if (section() !== 'hidden') {
-                    <!-- Pointer-only affordance: the columns are reordered by dragging, not from the keyboard. -->
                     <button
                         type="button"
                         tabindex="-1"
@@ -216,8 +215,6 @@ export class KbqAgGridColumnMenuRow implements FocusableOption {
     }
 
     protected onActionButtonTab(event: Event): void {
-        // Keep the key away from the row, whose own Tab handler would move the focus back to its first action.
-        // Without the footer reset button the native tab sequence takes over.
         event.stopPropagation();
 
         if (this.context.focusResetButton()) {
@@ -413,8 +410,6 @@ export class KbqAgGridColumnsPanel {
     constructor() {
         this.refreshColumns();
 
-        // Includes `newColumnsLoaded` and `gridColumnsChanged`: added or removed column definitions don't
-        // dispatch visibility, pinning or move events for the columns they add.
         kbqListenColumnStateChanges(this.api, () => this.refreshColumns());
         this.destroyRef.onDestroy(this.params.setResetHandler(() => this.resetToDefault()));
 
@@ -451,7 +446,6 @@ export class KbqAgGridColumnsPanel {
         }
 
         if (event.key === 'Tab' && !event.shiftKey) {
-            // Without the footer the native tab sequence takes over and wraps to the level header.
             if (this.focusResetButton()) event.preventDefault();
             return;
         }
@@ -510,8 +504,6 @@ export class KbqAgGridColumnsPanel {
     }
 
     private resolveActiveRowIndex(): number {
-        // DOM is always authoritative: covers both mouse click (browser focuses on mousedown)
-        // and keyboard Space (focused row or checkbox span → closest row).
         const focused = this.document.activeElement;
         if (focused) {
             const rowEl = focused.closest('kbq-column-menu-row');
@@ -646,7 +638,6 @@ export class KbqAgGridColumnsPanel {
         const state = (this.api.getColumns() ?? []).map((col): ColumnState => {
             const colId = col.getColId();
 
-            // The grid's own columns only take part in the order.
             if (colId.startsWith('ag-Grid-')) return { colId };
 
             const { hide, initialHide, pinned, initialPinned } = col.getColDef();

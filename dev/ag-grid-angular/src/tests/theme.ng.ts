@@ -132,8 +132,6 @@ export class DevThemePinnedColumns {
 export class DevThemeNarrowColumns {
     readonly rowData = devInjectRowData();
     readonly rowSelection = ROW_SELECTION;
-    // Narrow enough to leave empty space at every viewport the e2e tests use, with a pinned column
-    // to keep the gap between the last column and the pinned section in the shot.
     readonly columnDefs: ColDef[] = [
         { field: 'title', headerName: 'Title', width: 200 },
         { field: 'status', headerName: 'Status', width: 100 },

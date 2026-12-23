@@ -32,7 +32,6 @@ const scrollUntilError = async (page: Page): Promise<void> => {
 
 test.describe('KbqAgGridSkeletonSelectionCellComponent', () => {
     test('replaces the selection checkbox with a skeleton while the row has no data', async ({ page }) => {
-        // The first page has to stay away: by default it can arrive between two polls of the assertion below.
         await page.goto('/e2e/load-error?requestDelay=60000');
 
         const skeletonCheckbox = page.locator('kbq-ag-grid-skeleton-selection-cell').first();
@@ -48,8 +47,6 @@ test.describe('KbqAgGridSkeletonSelectionCellComponent', () => {
     test('restores the real checkbox once the row has loaded', async ({ page }) => {
         await page.goto('/e2e/load-error');
 
-        // The selection column sits in the pinned-left section here, so the cell has to be located
-        // by its column id rather than by taking the first `row-index="0"` element in the DOM.
         const selectionCell = page.locator('.ag-row[row-index="0"] .ag-cell[col-id="ag-Grid-SelectionColumn"]');
 
         await expect(selectionCell.locator('.ag-checkbox-input')).toBeVisible();
@@ -66,7 +63,6 @@ test.describe('KbqAgGridLoadError', () => {
         await expect(getSkeletonCell(page).first()).toBeVisible();
     });
 
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('shows the error row when a page fails to load', async ({ page }) => {
         test.setTimeout(40_000);
         await page.setViewportSize({ width: 768, height: 500 });
@@ -147,7 +143,6 @@ test.describe('KbqAgGridLoadError', () => {
 
         await expect(getBanner(page)).toBeHidden();
         await expect(page.getByTestId('lastRowKnown')).toHaveText('lastRowKnown: false');
-        // Cached pages are served from memory, so exactly one page reaches the network.
         await expect.poll(async () => readNetworkRequests(page)).toBe(requestsBeforeRetry + 1);
         await expect(page.getByTestId('rowCount')).toHaveText('rows: 101');
     });
@@ -159,8 +154,6 @@ test.describe('KbqAgGridLoadError', () => {
 
         await page.locator('.ag-header-cell[col-id="title"]').click();
 
-        // Sorting is server side here, so AG Grid throws the cache away and asks for everything
-        // again. The failure was about the previous query, and `setRowCount(n, true)` goes with it.
         await expect(getBanner(page)).toBeHidden();
         await expect(page.getByTestId('lastRowKnown')).toHaveText('lastRowKnown: false');
     });
@@ -174,9 +167,6 @@ test.describe('KbqAgGridLoadError', () => {
 
         await expect(bannerRow.locator('.ag-checkbox-input')).toHaveCount(0);
 
-        // The banner is a full width row, so it has no cell to hold a checkbox either way. Assert
-        // the callback itself, and read it from `rowSelection` — the only place AG Grid consults
-        // once that option is given as an object, which is what every consumer does.
         const api = await getAgGridApi(page);
         const selectable = await api.evaluate((grid) => {
             const rowSelection = grid.getGridOption('rowSelection');

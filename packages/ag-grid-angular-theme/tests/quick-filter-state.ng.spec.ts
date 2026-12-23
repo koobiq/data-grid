@@ -202,7 +202,6 @@ describe('KbqAgGridQuickFilterState', () => {
 
         await waitFor(() => expect(store.getItem).toHaveBeenCalledWith('qf-2'));
 
-        // The effect fires with value='' on api init, but must never set a non-empty value
         // eslint-disable-next-line @typescript-eslint/unbound-method
         expect(fixture.componentInstance.grid().api.setGridOption).not.toHaveBeenCalledWith(
             'quickFilterText',

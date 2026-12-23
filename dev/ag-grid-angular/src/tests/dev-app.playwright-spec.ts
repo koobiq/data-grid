@@ -5,8 +5,6 @@ import { getAgGridApi } from './utils/api';
 import { waitForRows } from './utils/helpers';
 
 test.describe('Dev app', () => {
-    // A third-party request holds up the load event every navigation waits for, and its answer can change the page.
-    // Covers `index.html` and the app shell shared by every e2e page, not what the dev component of each route loads.
     test('loads nothing from outside the dev server on an e2e page', async ({ page, baseURL }) => {
         const { origin } = new URL(baseURL!);
         const external: string[] = [];

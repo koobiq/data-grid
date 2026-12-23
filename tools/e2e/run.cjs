@@ -1,6 +1,3 @@
-// Runs E2E tests in Docker, injecting the Playwright version from package.json
-// so the Docker image tag always matches the installed @playwright/test version.
-
 const timeLabel = 'Runtime';
 
 console.time(timeLabel);
@@ -8,7 +5,6 @@ console.time(timeLabel);
 const { spawnSync } = require('child_process');
 const { devDependencies } = require('../../package.json');
 
-// Read from package.json directly — node_modules may not exist on the CI runner (no yarn install step).
 const version = devDependencies['@playwright/test']?.replace(/[\^~]/, '');
 
 if (!version) {

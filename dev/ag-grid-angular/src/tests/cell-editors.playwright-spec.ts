@@ -19,13 +19,11 @@ const startEditing = async (page: Page, colKey: string): Promise<void> => {
         await getAgGridApi(page)
     ).evaluate(
         (api, { rowIndex, key }) => {
-            // A user starts editing from a focused cell, and the row shows that focus while the editor is open.
             api.setFocusedCell(rowIndex, key);
             api.startEditingCell({ rowIndex, colKey: key });
         },
         { rowIndex: EDITED_ROW_INDEX, key: colKey }
     );
-    // The editor takes the focus once it is attached, and a screenshot taken before that shows it unfocused.
     await expect(page.locator(':is(.ag-cell-inline-editing, .ag-popup-editor) :focus')).toHaveCount(1);
 };
 
@@ -54,7 +52,6 @@ const readTextStart = (element: Element): number => {
     return range.getBoundingClientRect().left;
 };
 
-// Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
 const expectScreenshots = async (page: Page, name: string): Promise<void> => {
     await expect(getScreenshotTarget(page)).toHaveScreenshot(`cell-editors-${name}-light.png`);
     await enableDarkTheme(page);
@@ -68,8 +65,6 @@ test.describe('KbqAgGridTheme cell editors', () => {
         await waitForRows(page);
     });
 
-    // The browser resets the letter spacing and the font features of a form control instead of letting it inherit
-    // them, so a value read wider while it was edited than the same value in a cell.
     test('sets the value in an editor in the typography of the cell text', async ({ page }) => {
         const cellTypography = await getCell(page, EDITED_ROW_INDEX, 'title').evaluate(readTypography);
 
@@ -140,16 +135,12 @@ test.describe('KbqAgGridTheme cell editors', () => {
         await expectScreenshots(page, 'date-string');
     });
 
-    // The date filter renders a date field of its own, a text field of the date type, styled the way the editors are.
     test('date filter', async ({ page }) => {
-        // Turned on here only: the filter buttons of a filterable grid would show in the header of every other shot.
         await (
             await getAgGridApi(page)
         ).evaluate((api) => api.setGridOption('defaultColDef', { editable: true, filter: true }));
         await page.locator('.ag-header-cell[col-id="reviewBy"] .ag-header-cell-filter-button').click();
-        // The second field, the end of a range, stays hidden until the range condition is chosen.
         await expect(page.locator('.ag-filter .ag-date-filter input[type="date"]').first()).toBeVisible();
-        // Takes the pointer off the header, which the click left hovered.
         await page.mouse.move(0, 0);
         await expectScreenshots(page, 'date-filter');
     });
@@ -172,7 +163,6 @@ test.describe('KbqAgGridTheme cell editors', () => {
         await startEditing(page, 'severity');
         await page.locator('.ag-cell-inline-editing .ag-picker-field-wrapper').click();
         await expect(page.getByRole('option', { name: 'Critical', exact: true })).toHaveClass(/ag-active-item/);
-        // Takes the pointer off the row, which the click left hovered.
         await page.mouse.move(0, 0);
         await expectScreenshots(page, 'select');
     });

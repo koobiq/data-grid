@@ -29,8 +29,6 @@ export default defineConfig({
     timeout: 15 * 1000,
     forbidOnly: isCI,
     retries: isCI ? 0 : undefined,
-    // The Dockerfile sets `CI` for local runs too, and all the CPUs of a machine bigger than the CI runner start more
-    // browsers than the Docker VM can serve: tests then fail on timeouts, differently on every run. Pass `WORKERS=4`.
     workers: parseWorkers(process.env.WORKERS) ?? (isCI ? '100%' : undefined),
     reporter: [
         ['list', { printSteps: true }],

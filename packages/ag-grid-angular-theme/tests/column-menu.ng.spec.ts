@@ -1,4 +1,3 @@
-// The suite covers the deprecated `KbqAgGridColumnMenu` directive on purpose.
 // eslint-disable-next-line @eslint-community/eslint-comments/disable-enable-pair
 /* eslint-disable @typescript-eslint/no-deprecated */
 
@@ -174,9 +173,7 @@ describe('KbqAgGridColumnMenu', () => {
             fixture.detectChanges();
 
             await waitFor(() => {
-                // New component starts with isOpen = false — panel is gone
                 expect(container.querySelector('.kbq-column-menu-panel')).toBeNull();
-                // But the trigger still exists (overlay was re-created)
                 expect(container.querySelector('.kbq-column-menu-trigger')).toBeTruthy();
             });
         });
@@ -1040,7 +1037,6 @@ describe('KbqAgGridColumnMenu', () => {
                 )
             );
 
-            // Simulate Alpha becoming hidden after the toggle
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             (col1.isVisible as jest.Mock).mockReturnValue(false);
 
@@ -1272,24 +1268,20 @@ describe('KbqAgGridColumnMenu', () => {
             const firstRow = container.querySelector('.kbq-column-menu-row')!;
             const firstAction = firstRow.querySelector<HTMLButtonElement>('.kbq-column-menu-action-btn')!;
 
-            // Move focus to first action button (Pin Left)
             fireEvent.keyDown(firstRow, { key: 'Tab' });
             await waitFor(() => expect(document.activeElement).toBe(firstAction));
 
-            // Reset mock to check calls after this point
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             (api.setColumnsVisible as jest.Mock).mockClear();
             // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
             (api.setColumnsPinned as jest.Mock).mockClear();
 
-            // Press Enter on the Pin Left button
             fireEvent.keyDown(firstAction, { key: 'Enter' });
             await waitFor(() => {
                 // eslint-disable-next-line @typescript-eslint/unbound-method
                 expect(api.setColumnsPinned).toHaveBeenCalledWith(['name'], 'left');
             });
 
-            // Verify that setColumnsVisible was NOT called (row toggle should not happen)
             // eslint-disable-next-line @typescript-eslint/unbound-method
             expect(api.setColumnsVisible).not.toHaveBeenCalled();
         });
@@ -1316,12 +1308,9 @@ describe('KbqAgGridColumnMenu', () => {
             const firstRow = container.querySelector<HTMLElement>('.kbq-column-menu-row')!;
             const firstRowAction = firstRow.querySelector<HTMLButtonElement>('.kbq-column-menu-action-btn')!;
 
-            // Move focus to first row's action button
             fireEvent.keyDown(firstRow, { key: 'Tab' });
             await waitFor(() => expect(document.activeElement).toBe(firstRowAction));
 
-            // Press Tab on the action button — event should be handled without errors
-            // This allows focus to move naturally or to the next row via our handler
             expect(() => {
                 fireEvent.keyDown(firstRowAction, { key: 'Tab' });
             }).not.toThrow();

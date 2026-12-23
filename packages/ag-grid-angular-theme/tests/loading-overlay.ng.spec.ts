@@ -96,7 +96,7 @@ describe('KbqAgGridLoadingOverlay', () => {
             const { container } = await render(KbqAgGridLoadingOverlayComponent);
             const rows = container.querySelectorAll('.kbq-ag-grid-skeleton-row');
 
-            expect(rows).toHaveLength(4); // 1 header + 3 data
+            expect(rows).toHaveLength(4);
             expect(rows[0]).toHaveClass('kbq-ag-grid-skeleton-row_header');
         });
 
@@ -115,7 +115,7 @@ describe('KbqAgGridLoadingOverlay', () => {
             });
             const rows = container.querySelectorAll('.kbq-ag-grid-skeleton-row');
 
-            expect(rows).toHaveLength(6); // 1 header + 5 data
+            expect(rows).toHaveLength(6);
         });
 
         it('should render custom cols count from config', async () => {
@@ -138,7 +138,7 @@ describe('KbqAgGridLoadingOverlay', () => {
                 '.kbq-ag-grid-skeleton-row_header .kbq-ag-grid-skeleton-cell'
             );
 
-            expect(rows).toHaveLength(3); // 1 header + 2 data
+            expect(rows).toHaveLength(3);
             expect(headerCells).toHaveLength(4);
         });
     });

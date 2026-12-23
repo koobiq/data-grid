@@ -106,7 +106,7 @@ Feature families, all in `packages/ag-grid-angular-theme/src/`:
 
 `shortcuts.ng.ts` (`KbqAgGridShortcuts` service) and `select-all-rows-by-ctrl-a.ng.ts` are deprecated and kept for backward compatibility only. Do not extend them; new behaviour is always a directive.
 
-Cross-directive rules (see the comments in `theme.ng.ts` and `row-selection-state.ng.ts`):
+Cross-directive rules:
 
 - Several directives may write the same grid option (`selectionColumnDef` is touched by `KbqAgGridTheme`, `KbqAgGridRowGroup` and `KbqAgGridInfiniteSelection`). Always read the current value with `api.getGridOption()` and merge; never overwrite.
 - An option that changes the column layout belongs on the `AgGridAngular` instance in `ngOnInit`, before the grid is created in `ngAfterViewInit`. Set in `gridReady`, it makes the columns visibly slide while the page loads (see `KbqAgGridTheme.applyDefaultSelectionColumnWidth`).
@@ -129,7 +129,7 @@ Directives that persist per-row state (selection, focus, group collapse) require
 `src/theme.scss` is the entire visual layer. It configures AG Grid through `@include ag.grid-styles((theme: koobiq, --ag-*: var(--kbq-*)))` at the top, defines one private `_ag-<concern>()` mixin per concern, and includes them all inside the `.ag-theme-koobiq { ... }` block at the bottom.
 
 - Colours, sizes and typography come only from `@koobiq/design-tokens` CSS variables (`--kbq-*`). Dark mode is the `.kbq-dark` ancestor class, targeted through the `_dark-theme` mixin.
-- Angular components in the package carry no `styles`. They set `kbq-ag-grid-*` classes and their CSS lives in a `theme.scss` mixin marked with a `Based on KbqAgGrid...` comment. A new component needs a new mixin included in `.ag-theme-koobiq`.
+- Angular components in the package carry no `styles`. They set `kbq-ag-grid-*` classes and their CSS lives in a `theme.scss` mixin. A new component needs a new mixin included in `.ag-theme-koobiq`.
 - Theme-level modifiers are `ag-theme-koobiq_<modifier>` host classes toggled by `KbqAgGridTheme` (for example `_disable-cell-focus-styles`, `_pinned-left-cols-overflow`).
 - Consumers get the SCSS through `package.json` `exports["."].sass`, which points at `_index.scss`; `ng-package.json` copies `_index.scss` and `src/theme.scss` as assets. Keep both in sync if files move.
 
@@ -178,6 +178,7 @@ E2E tests (Playwright, `playwright.config.ts` at the repo root):
 - `typescript-eslint`'s `all` preset is active. Use `type` aliases, not `interface`; prefix unused parameters with `_`; where AG Grid's untyped `row.data` forces a `no-unsafe-*` violation, add a targeted `eslint-disable-next-line` as the existing code does instead of loosening the config.
 - Stylelint: class selectors must start with `kbq-`, `ag-` or `cdk-` (`dev-` is also allowed under `dev/`), nesting depth is limited to 2, mixins are kebab-case, and `@use` must be namespaced.
 - Prettier: 4-space indent, 120 columns, single quotes, no trailing commas. Imports are sorted by `prettier-plugin-organize-imports`, so do not order them by hand.
+- Prettier removes ordinary comments. Keep API documentation in JSDoc. Reserve `WARNING:` for P0 risks such as credential exposure, release conflicts, loss of persisted state or a grid that fails to render. State what change would cause the failure. Do not use `prettier-ignore` to preserve explanations.
 - `lint-staged` runs prettier, `eslint --max-warnings=0` and `stylelint --max-warnings=0` on commit, and CI runs the same, so lint warnings are effectively errors.
 
 ## Commit Naming
@@ -195,8 +196,6 @@ PRs are squash-merged, so the PR title becomes the commit on `main`. commitlint 
 
 ## Best Practices
 
-<!-- Based on Angular team recommendations: https://angular.dev/assets/context/best-practices.md -->
-
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
 ### TypeScript Best Practices
@@ -206,7 +205,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Avoid the `any` type; use `unknown` when type is uncertain
 - Prefer `readonly` where appropriate (e.g., signals, injections)
 - Use `protected` for template bindings
-- All public methods and properties MUST have a comment describing their purpose (JSDoc format is optional)
+- All public methods and properties MUST have a JSDoc comment describing their purpose
 
 ### Angular Best Practices
 

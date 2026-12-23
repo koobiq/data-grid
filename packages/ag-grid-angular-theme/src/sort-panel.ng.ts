@@ -101,7 +101,6 @@ const toSortDef = (sort: SortDirection | SortDef | undefined): SortDef =>
                         ></i>
                     </button>
 
-                    <!-- Pointer-only affordance: the rows are reordered by dragging, not from the keyboard. -->
                     <button
                         type="button"
                         tabindex="-1"
@@ -344,14 +343,12 @@ export class KbqAgGridSortPanel {
             const { direction, type } = this.defaultSort(col);
             const sort: ActiveSort = { colId, sort: direction === 'desc' ? 'desc' : 'asc', sortType: type };
 
-            // Without multi-column sorting a new sort replaces the applied one, the way a header click does.
             this.applyActiveSorts(this.api.getGridOption('suppressMultiSort') ? [sort] : [...active, sort]);
         } else {
             active.splice(index, 1);
             this.applyActiveSorts(active);
         }
 
-        // The row moves between the two groups, so its element is recreated and the focus would be lost.
         this.focusColumn(colId);
     }
 
@@ -440,7 +437,6 @@ export class KbqAgGridSortPanel {
 
             if (index === -1) return { colId, sort: null, sortIndex: null };
 
-            // `applyColumnState` treats a missing `sortType` as `default`, which would drop an absolute sort.
             const { sort, sortType } = active[index];
 
             return { colId, sort, sortType, sortIndex: index };

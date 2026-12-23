@@ -1,21 +1,10 @@
 @use '@angular/cdk/overlay-prebuilt.css';
-
-// Import theme
 @use '@koobiq/ag-grid-angular-theme';
-
-// Import @koobiq/icons
-// https://github.com/koobiq/icons
 @use '@koobiq/icons/fonts/kbq-icons';
-
-// Import @koobiq/design-tokens
-// https://github.com/koobiq/design-tokens
 @use '@koobiq/design-tokens/web/css-tokens';
 @use '@koobiq/design-tokens/web/css-tokens-light';
 @use '@koobiq/design-tokens/web/css-tokens-dark';
 @use '@koobiq/design-tokens/web/css/components/skeleton.css';
-
-// Import Inter font
-// https://koobiq.io/en/main/typography/overview#installing-fonts
 @import '@fontsource/inter/latin-400.css';
 @import '@fontsource/inter/latin-500.css';
 @import '@fontsource/inter/latin-600.css';
@@ -28,8 +17,6 @@ body {
     height: 100%;
 }
 
-// The routed page takes the viewport, so a page that fills it with a grid never runs below the viewport and the grid is
-// measured the same way on every page of the e2e tests.
 body {
     display: flex;
     flex-direction: column;

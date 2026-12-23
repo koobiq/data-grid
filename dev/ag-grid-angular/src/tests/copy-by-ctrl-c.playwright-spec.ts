@@ -12,7 +12,6 @@ const getClipboardText = async (page: Page): Promise<string> => {
 const openCopyExample = async (page: Page, format = 'tsv'): Promise<void> => {
     await page.goto('/e2e/copy-by-ctrl-c');
     await setClipboardText(page, '');
-    // Leave the initial selection untouched to exercise the default TSV format.
     if (format !== 'tsv') await getCopyFormatSelect(page).selectOption(format);
 };
 const pressCtrlC = async (page: Page): Promise<void> => page.keyboard.press('ControlOrMeta+c');
@@ -39,7 +38,6 @@ test.describe('KbqAgGridCopyByCtrlC', () => {
             await toggleRowSelection(page, 4);
             await toggleRowSelection(page, 5);
             await toggleRowSelection(page, 7);
-            // Wait for AG Grid to apply selection state before reading it in the copy handler.
             await waitForRowSelected(page, 7);
             await getCell(page, 4, 'title').focus();
             await pressCtrlC(page);
@@ -52,7 +50,6 @@ test.describe('KbqAgGridCopyByCtrlC', () => {
         await openCopyExample(page, 'custom');
         await toggleRowSelection(page, 8);
         await toggleRowSelection(page, 9);
-        // Wait for AG Grid to apply selection state before reading it in the copy handler.
         await waitForRowSelected(page, 8);
         await waitForRowSelected(page, 9);
         await getCell(page, 4, 'title').focus();
@@ -63,7 +60,7 @@ test.describe('KbqAgGridCopyByCtrlC', () => {
 
     test('does not copy when text is selected on the page', async ({ page }) => {
         await openCopyExample(page);
-        await getCell(page, 4, 'title').click({ clickCount: 3 }); // Selects the cell text
+        await getCell(page, 4, 'title').click({ clickCount: 3 });
         await pressCtrlC(page);
         expect(await getClipboardText(page)).toMatch('Unexpected administrator sign-in');
     });

@@ -74,7 +74,6 @@ const isEditableElement = (target: EventTarget | null): boolean =>
         '[class.kbq-settings-menu-item_disabled]': 'context.itemDisabled(item())',
         '(click)': 'context.select(item())',
         '(focus)': 'context.onItemFocus(this)',
-        // Prevented so that the key's activation doesn't land on the trigger, which gets the focus when the item closes the menu.
         '(keydown.enter)': '$event.preventDefault(); context.select(item())',
         '(keydown.space)': '$event.preventDefault(); context.select(item())',
         '(keydown.arrowright)': 'onArrowRight($event)'
@@ -302,7 +301,6 @@ export class KbqAgGridSettingsMenuPanel {
 
         return this.screenResetHandler() ?? (reset ? (): void => reset(this.api) : null);
     });
-    // A menu of a single section is named after that section, as the trigger opens it directly.
     protected readonly triggerLabel = computed(() => {
         const item = this.singleRootItem();
 
@@ -328,8 +326,6 @@ export class KbqAgGridSettingsMenuPanel {
             setResetHandler: (handler) => {
                 this.screenResetHandler.set(handler);
 
-                // Only the screen that registered the handler removes it: a level re-created in place
-                // registers the new screen's handler before the previous screen is destroyed.
                 return () => {
                     if (untracked(this.screenResetHandler) === handler) {
                         this.screenResetHandler.set(null);
@@ -355,13 +351,11 @@ export class KbqAgGridSettingsMenuPanel {
         effect((onCleanup) => {
             const isOpen = this.isOpen();
 
-            // Reading the level makes the focus move on every navigation, not only on opening.
             this.currentLevel();
 
             if (!isOpen) return;
 
             const focusIndex = this.pendingFocusIndex;
-            // Focus once the level has rendered; a navigation in the meantime supersedes the pending focus.
             const timer = setTimeout(() => this.focusCurrentLevel(focusIndex));
 
             onCleanup(() => clearTimeout(timer));
@@ -444,7 +438,6 @@ export class KbqAgGridSettingsMenuPanel {
         item.action?.(this.api);
 
         if (item.keepOpen) {
-            // The action may change grid state that the rows of the level derive their state from.
             this.refreshItemStates();
         } else {
             this.close();
@@ -469,7 +462,6 @@ export class KbqAgGridSettingsMenuPanel {
         this.stack.set([]);
         this.pendingFocusIndex = 0;
 
-        // Removing the focused panel would otherwise drop the focus to the document body.
         if (hadFocus) {
             this.trigger().nativeElement.focus();
         }
@@ -482,7 +474,6 @@ export class KbqAgGridSettingsMenuPanel {
             return;
         }
 
-        // Values derived from the grid api may be outdated after the menu has been closed.
         this.refreshItemStates();
         this.isOpen.set(true);
     }
@@ -496,12 +487,8 @@ export class KbqAgGridSettingsMenuPanel {
     }
 
     protected onTab(event: Event): void {
-        // Screens run their own tab sequence within the focus trap.
         if (this.currentLevel().item?.screen || !(event instanceof KeyboardEvent)) return;
 
-        // The rows of a list level are not tabbable, so the level cycles the focus through the header
-        // buttons and the active row itself. Read from the DOM and the key manager rather than from
-        // bindings, which may not have been refreshed yet after a quick arrow key press.
         const buttons = Array.from(
             this.elementRef.nativeElement.querySelectorAll<HTMLElement>('.kbq-settings-menu-header-btn')
         );
@@ -524,7 +511,6 @@ export class KbqAgGridSettingsMenuPanel {
     }
 
     protected onArrowLeft(event: Event): void {
-        // Editable fields own the arrow keys, and a prevented event has already been handled by the level.
         if (event.defaultPrevented || isEditableElement(event.target) || !this.canGoBack()) return;
 
         event.preventDefault();
@@ -599,8 +585,6 @@ export class KbqAgGridSettingsMenuPanel {
     }
 
     private resolveState<T>(state: KbqAgGridSettingsMenuItemState<T> | undefined, fallback: T): T {
-        // Keeps values derived from the grid api up to date: templates reading this method
-        // re-render whenever the grid reports a change.
         this.gridStateVersion();
 
         if (state === undefined) return fallback;

@@ -5,7 +5,6 @@ import { enableDarkTheme } from './utils/theme';
 
 const getScreenshotTarget = (page: Page): Locator => page.getByTestId('e2eScreenshotTarget');
 
-// Pinned columns split a row into one `.ag-row` element per container, so every part is returned.
 const getRowBackgrounds = async (page: Page, rowIndex: number): Promise<string[]> =>
     getRow(page, rowIndex).evaluateAll((rows) => rows.map((row) => getComputedStyle(row).backgroundColor));
 
@@ -50,7 +49,6 @@ test.describe('KbqAgGridAngularTheme', () => {
         expect(headerHeight).toBe(rowHeight + 1);
     });
 
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('default state', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme');
@@ -75,7 +73,6 @@ test.describe('KbqAgGridAngularTheme', () => {
         await expect(getScreenshotTarget(page)).toHaveScreenshot('theme-default-dark.png');
     });
 
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('with pinned columns', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme');
@@ -100,19 +97,15 @@ test.describe('KbqAgGridAngularTheme', () => {
         await expect(getScreenshotTarget(page)).toHaveScreenshot('theme-pinned-columns-light.png');
     });
 
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('with opened filter popup', async ({ page }) => {
         await page.setViewportSize({ width: 768, height: 500 });
         await page.goto('/e2e/theme');
-        // Wait for async row data and the generated selection column before capturing the grid.
         await waitForRows(page);
         await page.locator('.ag-header-cell input[type="checkbox"]').first().waitFor();
         await page.locator('.ag-header-cell[col-id="title"]').hover();
         await page.locator('.ag-header-cell[col-id="title"] .ag-header-cell-filter-button').click();
         await page.locator('.ag-menu .ag-filter-select').click();
         await page.getByRole('option', { name: 'Contains', exact: true }).waitFor();
-        // Navigate to "Equals" by keyboard (rather than hover) to deterministically capture
-        // the select item's highlighted state regardless of pointer/layout timing.
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowDown');
         await expect(page.getByRole('option', { name: 'Equals', exact: true })).toHaveClass(/ag-active-item/);
@@ -122,7 +115,6 @@ test.describe('KbqAgGridAngularTheme', () => {
     });
 
     test('keeps the columns in place while the grid loads', async ({ page }) => {
-        // Sampled from the first frame: a position read after the page has loaded says nothing about how it got there.
         await page.addInitScript(() => {
             const lefts = new Set<string>();
             const sample = (): void => {
@@ -161,7 +153,6 @@ test.describe('KbqAgGridAngularTheme', () => {
         await expect(grid).not.toHaveClass(/ag-theme-koobiq_pinned-right-cols-overflow/);
     });
 
-    // Screenshots differ across OS — always update snapshots via Docker: `yarn run e2e:docker:update-snapshots`
     test('paints a row across the space left by columns narrower than the grid', async ({ page }) => {
         await page.goto('/e2e/theme-narrow-columns');
         await waitForRows(page);
@@ -181,7 +172,6 @@ test.describe('KbqAgGridAngularTheme', () => {
                 };
             });
 
-        // Without empty space left by the columns the assertion below would hold on its own.
         expect(measured.cells).toBeLessThan(measured.viewport);
         expect(measured.row).toBe(measured.viewport);
 
@@ -193,7 +183,6 @@ test.describe('KbqAgGridAngularTheme', () => {
         await waitForRows(page);
         await expect(getRow(page, 2)).toHaveCount(2);
 
-        // Hovers the target, then returns the backgrounds of every row part before and while it is pressed.
         const press = async (
             target: Locator,
             position?: { x: number; y: number }
@@ -209,7 +198,6 @@ test.describe('KbqAgGridAngularTheme', () => {
             return { hover, active };
         };
 
-        // The space left by the narrow columns: pressing it keeps the focus out of the row.
         const centerPart = getRow(page, 2).first();
         const emptySpace = { x: (await centerPart.evaluate((row) => row.clientWidth)) - 40, y: 10 };
 
@@ -227,7 +215,6 @@ test.describe('KbqAgGridAngularTheme', () => {
         expect(selected.active[0]).not.toBe(selected.hover[0]);
         expect(selected.active[0]).not.toBe(plain.active[0]);
 
-        // Pressing a cell moves the focus into the row, and the pinned part is the pressed one this time.
         const focused = await press(getCell(page, 2, 'affectedHosts'));
 
         expect(focused.active).toEqual([focused.active[0], focused.active[0]]);

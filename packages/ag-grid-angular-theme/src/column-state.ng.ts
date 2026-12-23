@@ -166,8 +166,6 @@ export class KbqAgGridColumnState {
         const item = await store.getItem(key);
 
         if (item) {
-            // Defer to the next event loop turn so AG Grid finishes column initialization
-            // before applying state (including column order).
             await new Promise<void>((resolve) => void setTimeout(resolve));
 
             api.applyColumnState({ state: item, applyOrder: true });

@@ -177,8 +177,6 @@ type KbqAgGridRowDetailCellRendererParams = ICellRendererParams & {
     host: { class: 'kbq-ag-grid-row-detail-cell-renderer' },
     template: `
         @if (expandable()) {
-            <!-- A native <button> gets keyboard (Enter/Space) and focus handling for free —
-                 no manual role/tabindex/keydown wiring needed for WCAG 2.1.1 operability. -->
             <button
                 type="button"
                 class="kbq-ag-grid-row-detail-cell-renderer__toggle"
@@ -271,8 +269,6 @@ class KbqAgGridRowDetailCellRenderer implements ICellRendererAngularComp {
         const rowDetail = params.rowDetail ?? null;
         const { kbqInnerRenderer, kbqInnerParams } = params;
 
-        // untracked: `refresh` may be called from within an Angular effect context (the grid
-        // refreshes cells from one), and signal writes are not allowed there.
         untracked(() => {
             this.rowDetail.set(rowDetail);
             this.rowId.set(params.node.id ?? null);
@@ -307,9 +303,6 @@ class KbqAgGridRowDetailCellRenderer implements ICellRendererAngularComp {
         }
 
         if (params) {
-            // A renderer that is already up gets `refresh`, the way AG Grid itself would call it:
-            // another `agInit` would repeat whatever the consumer does on init, subscriptions and
-            // requests included. Only a renderer that declines the refresh is built again.
             if (!created && !innerRef.instance.refresh(params)) {
                 innerRef.destroy();
                 innerRef = host.createComponent(component);
@@ -468,7 +461,6 @@ const animatesHeight = (element: HTMLElement): boolean => {
     const durations = transitionDuration.split(',').map((duration) => parseFloat(duration));
     const index = properties.findIndex((property) => property === 'height' || property === 'all');
 
-    // The durations repeat when the list is shorter than the properties, the way the browser pairs them.
     return index !== -1 && durations.length > 0 && durations[index % durations.length] > 0;
 };
 
@@ -642,28 +634,19 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             this.syncViewportWidth();
         });
 
-        // Everything that changes the width of the center section: the grid itself resizing, and
-        // columns being pinned, resized, shown or hidden without the grid changing size.
         merge(
             this.sharedResizeObserver.observe(this.elementRef.nativeElement),
             this.grid.gridSizeChanged,
             this.grid.columnPinned,
             this.grid.columnResized,
             this.grid.displayedColumnsChanged,
-            // A changed row count makes the vertical scrollbar appear or disappear, which narrows
-            // the center section without resizing the grid and without touching the columns.
             this.grid.modelUpdated
         )
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.syncViewportWidth());
 
-        // Subscribed here, in the constructor, rather than from inside the `gridReady` callback:
-        // ag-grid-angular only defers native events for outputs that already have a subscriber, so
-        // a listener registered later can miss `firstDataRendered` permanently.
         this.grid.firstDataRendered.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => void this.restoreState());
 
-        // Rendered row elements are re-created while scrolling, sorting, filtering and on data
-        // updates: re-attach the panels that are alive to whatever element now carries their row.
         merge(this.grid.viewportChanged, this.grid.modelUpdated, this.grid.firstDataRendered)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.sync());
@@ -697,8 +680,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             untracked(() => this.applyDetailHeight(detailHeight));
         });
 
-        // The toggle lives in a column of its own choosing, so a new `kbqAgGridRowDetailToggleColumn`
-        // has to move it right away instead of waiting for an unrelated column event.
         effect(() => {
             this.toggleColumn();
 
@@ -709,8 +690,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             });
         });
 
-        // Whether a row is expandable at all comes from `kbqAgGridRowDetailComponent`, so a new
-        // component (or selector function) has to be re-evaluated in the cells already rendered.
         effect(() => {
             this.component();
 
@@ -797,8 +776,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
         this.collapseAll();
 
-        // Collapsing already drops the stored value through the save effect; with nothing expanded
-        // that effect never runs, so the stored value is dropped here instead.
         if (key && !wasExpanded) void this.stateStore().removeItem(key);
     }
 
@@ -829,9 +806,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         const expanded = new Set(this.expanded());
 
         for (const [id, panel] of this.panels) {
-            // A row that is only filtered out keeps its node, so this is about rows that left the
-            // model for good: their panel would otherwise stay alive with its component and
-            // subscription, and its height would keep being written to a node nobody displays.
             if (!api.getRowNode(id)) {
                 this.destroyPanel(id, panel);
 
@@ -844,7 +818,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
                 continue;
             }
 
-            // The selector may now resolve a different component (or none) for this row.
             if (this.resolveComponent(this.makeParams(api, panel.node)) !== panel.componentRef.componentType) {
                 this.destroyPanel(id, panel);
             }
@@ -853,8 +826,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         for (const [id, panel] of this.closingPanels) {
             const node = api.getRowNode(id);
 
-            // Expanded again before it has closed: the panel goes back to its row as it is, with the state of the
-            // component, unless the selector now picks another component for the row.
             if (
                 node &&
                 expanded.has(id) &&
@@ -871,14 +842,11 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
             const node = api.getRowNode(id);
 
-            // The row may simply not be in the model yet (data still loading, or filtered out):
-            // the panel is created by a later `sync` once the node shows up.
             if (node) this.createPanel(api, id, node);
         }
 
         for (const [id, panel] of this.panels) this.attachPanel(id, panel);
 
-        // A panel whose row had no height yet needs another pass once the row shows up.
         if (Array.from(this.panels.values()).some(({ baseHeight }) => baseHeight === null)) {
             this.scheduleHeightUpdate();
         }
@@ -937,8 +905,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
     }
 
     private destroyPanel(id: string, panel: KbqAgGridRowDetailPanel): void {
-        // Focus inside the panel would go away together with the destroyed component, e.g. after a
-        // close button inside it collapsed the row: it is handed back to the row's toggle below.
         const hadFocus = !this.destroyed && panel.element.contains(this.document.activeElement);
         const open = this.panels.get(id) === panel;
 
@@ -955,8 +921,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             rowElement.style.removeProperty(ROW_HEIGHT_PROPERTY);
         }
 
-        // A closing panel's row has had its height back since `closePanel`: queuing it again would undo whatever has
-        // resized the row while it was closing.
         if (open && panel.baseHeight !== null) this.collapsedNodes.set(panel.node, panel.baseHeight);
 
         this.scheduleHeightUpdate();
@@ -976,8 +940,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             return;
         }
 
-        // The content is on its way out: focus goes back to the toggle now rather than once the panel is gone, and
-        // nothing in the panel can be reached until then.
         if (panel.element.contains(this.document.activeElement)) this.toggleElement(id)?.focus();
 
         panel.element.inert = true;
@@ -992,9 +954,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
     private reopenPanel(id: string, panel: KbqAgGridRowDetailPanel): void {
         const detailHeight = this.detailHeight();
 
-        // `kbqAgGridRowDetailHeight` changes reach only the open panels (see `applyDetailHeight`), and a fixed height
-        // is not observed, so the one this panel missed while closing is taken here. A measured one is reported by
-        // the observer below.
         if (detailHeight !== undefined) panel.height = detailHeight;
 
         panel.awaitingClose = false;
@@ -1008,7 +967,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
     /** Destroys a closing panel once its row has stopped animating to the collapsed height. */
     private finishClosing(id: string, panel: KbqAgGridRowDetailPanel): void {
-        // Expanded again, or destroyed together with the directive, while the row was closing.
         if (this.closingPanels.get(id) !== panel) return;
 
         const transitions = this.rowElements(id)
@@ -1026,8 +984,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             return;
         }
 
-        // A transition replaced by a newer one, when the row is resized again, settles early: the rows are checked
-        // again rather than the panel destroyed halfway. A row element AG Grid removes cancels its transition.
         void Promise.allSettled(transitions.map(async ({ finished }) => finished)).then(() =>
             this.finishClosing(id, panel)
         );
@@ -1042,9 +998,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
         panel.element.classList.toggle(STICKY_PANEL_CLASS, sticky);
 
-        // The sticky layout scrolls the panel's own content, and a scrollable region has to be
-        // reachable by keyboard even when the detail component holds nothing focusable (AXE's
-        // `scrollable-region-focusable`).
         if (sticky) {
             panel.element.setAttribute('tabindex', '0');
         } else {
@@ -1061,7 +1014,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             rowElement.classList.add(EXPANDED_ROW_CLASS);
             rowElement.classList.toggle(FILLED_ROW_CLASS, this.filled());
 
-            // Until the collapsed height is known, the theme falls back to `--ag-row-height`.
             if (panel.baseHeight !== null) {
                 rowElement.style.setProperty(ROW_HEIGHT_PROPERTY, `${panel.baseHeight}px`);
             }
@@ -1096,8 +1048,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         const { left, right } = api.getHorizontalPixelRange();
         const width = right - left;
 
-        // A grid that is hidden or not laid out yet measures nothing. Keeping the last known width
-        // leaves the theme's own `100%` fallback in charge instead of collapsing the panel to zero.
         if (width <= 0 || width === this.viewportWidth) return;
 
         this.viewportWidth = width;
@@ -1108,8 +1058,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         const host = this.elementRef.nativeElement;
 
         return Array.from(host.querySelectorAll<HTMLElement>(`.ag-row[row-id="${CSS.escape(id)}"]`)).filter(
-            // An expanded panel can host a grid of its own, whose rows carry `row-id` too and can
-            // collide with this grid's ids (both grids number their rows from 0 without `getRowId`).
             (element) => element.closest('ag-grid-angular') === host
         );
     }
@@ -1132,7 +1080,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
     private applyRowHeights(): void {
         const api = this.api();
 
-        // The update is queued for the next task, and the grid can be destroyed before it runs.
         if (!api || this.destroyed || api.isDestroyed()) return;
 
         const heights: [IRowNode, number][] = [...this.collapsedNodes];
@@ -1140,8 +1087,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         this.collapsedNodes.clear();
 
         for (const panel of this.panels.values()) {
-            // Captured on the first pass where the row reports a height of its own — never after
-            // this directive has written one, since `??=` leaves a resolved value alone.
             panel.baseHeight ??= panel.node.rowHeight ?? null;
 
             if (panel.baseHeight !== null) heights.push([panel.node, panel.baseHeight + panel.height]);
@@ -1154,14 +1099,9 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         if (changed.length > 0) {
             api.onRowHeightChanged();
 
-            // Taller rows can push the grid into showing a vertical scrollbar, which takes its width
-            // from the center section. No public event reports it, so the width is re-read here, right
-            // after the grid has laid the new heights out.
             this.syncViewportWidth();
         }
 
-        // The collapsed rows have their height back by now (`setRowHeight` restyles the row right away), so whatever
-        // animation that starts is there to be waited for.
         for (const [id, panel] of this.closingPanels) {
             if (panel.awaitingClose) continue;
 
@@ -1181,8 +1121,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
             if (detailHeight === undefined) {
                 const measured = Math.round(panel.element.getBoundingClientRect().height);
 
-                // Zero means the panel is detached (its row is scrolled out of view): keep the
-                // height it had and let the observer report the real one once it is back.
                 if (measured > 0) panel.height = measured;
 
                 this.observePanel(panel);
@@ -1200,8 +1138,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
     private observePanel(panel: KbqAgGridRowDetailPanel): void {
         if (this.detailHeight() !== undefined || panel.resize) return;
 
-        // Border box, so that a scrollbar inside a sticky panel is part of the height the row has
-        // to give it, and so that the observer wakes up when only that box changes.
         panel.resize = this.sharedResizeObserver
             .observe(panel.element, { box: 'border-box' })
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -1220,12 +1156,8 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
         if (!entry) return;
 
-        // The size the observer reports is in layout pixels: `getBoundingClientRect` would hand
-        // back the visual one, scaled by any transformed ancestor of the grid.
         const height = Math.round(entry.borderBoxSize.at(0)?.blockSize ?? 0);
 
-        // A panel detached from the DOM (its row is scrolled out of view) measures zero: the row
-        // keeps the height it had, so scrolling back does not re-measure from scratch.
         if (height === 0 || height === panel.height) return;
 
         panel.height = height;
@@ -1241,8 +1173,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
         const first = this.focusableElements(panel.element).at(0);
 
-        // Only the first focusable element hands focus back to the toggle; inside the panel,
-        // Shift+Tab keeps its native behaviour.
         if (first && this.document.activeElement !== first) return;
 
         const toggle = this.toggleElement(id);
@@ -1261,7 +1191,6 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
     private focusableElements(root: HTMLElement): HTMLElement[] {
         return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-            // `offsetParent` is null for a visible `position: fixed` element, hence the rects check.
             (element) => element.offsetParent !== null || element.getClientRects().length > 0
         );
     }
@@ -1289,21 +1218,14 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
         const target = findColDef(defs, (def) => colDefId(def) === toggleColId);
         const wrapped = findColDef(defs, isWrappedColDef);
 
-        // Nothing to do when the toggle column is already the wrapped one — including right after
-        // this directive's own `setGridOption('columnDefs')` call, which re-enters here through
-        // `newColumnsLoaded`. A consumer's own `columnDefs` update arrives unwrapped instead and
-        // is wrapped again below.
         if (!target || (wrapped === target && wrappedParams(target)?.rowDetail === this)) return;
 
-        // The consumer may already have applied state since newColumnsLoaded was queued.
-        // Reinstalling the renderer must not reapply the widths or order from columnDefs.
         const state = api.isModuleRegistered('ColumnApiModule') ? api.getColumnState() : undefined;
         api.setGridOption(
             'columnDefs',
             kbqMapColDefTree(defs, (def) => {
                 if (colDefId(def) === toggleColId) {
                     const tree = api.getGridOption('columnTypes')?.kbqTreeData;
-                    // A copied definition can already be wrapped by a different grid.
                     const original = isWrappedColDef(def) ? unwrapColDef(def) : def;
                     return this.wrapColDef(kbqResolveTreeColumn(original, tree));
                 }
@@ -1350,17 +1272,11 @@ export class KbqAgGridRowDetail implements KbqAgGridRowDetailToggleHost {
 
         const stored: unknown = await this.stateStore().getItem(key);
 
-        // The store's `getItem` can be a slow, consumer-provided Promise that resolves after this
-        // directive has already been torn down; bail out before touching the grid.
         if (this.destroyed) return;
 
-        // A store returns whatever `JSON.parse` produced, so a hand-edited url or a foreign value
-        // left under the same key can be anything: a bare string would be spread into
-        // single-character ids, and a value without `filter` would break `collapse()`.
         const ids = Array.isArray(stored) && stored.every((id): id is string => typeof id === 'string') ? stored : null;
 
-        // Restored as stored, even with `kbqAgGridRowDetailSingleExpand` on: trimming here would go
-        // straight back into the store through the save effect and drop the other ids for good.
+        // WARNING: Applying singleExpand during restore would overwrite the store and discard the other row IDs.
         if (ids && ids.length > 0) this.expanded.set(ids);
 
         this.stateRestored.set(true);

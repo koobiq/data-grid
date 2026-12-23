@@ -70,7 +70,6 @@ describe('KbqAgGridSelectRowsByShiftClick', () => {
         click(0, true);
         expect(api.getSelectedNodes()).toHaveLength(0);
 
-        // A placeholder must not count as an unselected row when toggling a full range.
         click(0);
         click(2);
         expect(api.getSelectedNodes()).toHaveLength(2);

@@ -1,27 +1,20 @@
-# Triggered workflow by PR comment: /redeploy-preview
-#
-# ⚠️ This job checks out and builds PR-controlled code with a Firebase deployment secret.
-# Only comment /redeploy-preview after reviewing the PR's contents — the author_association
-# check below only verifies the commenter, not the safety of the code being built.
 name: Redeploy documentation preview
 
 on:
+  # WARNING: Review the exact commit before /redeploy-preview. This job deploys PR code with Firebase credentials.
   issue_comment:
     types: [created]
 
 permissions:
-  checks: write # for FirebaseExtended/action-hosting-deploy to create a check run
-  contents: read # for actions/checkout to read the repository
-  pull-requests: write # for FirebaseExtended/action-hosting-deploy to comment on PRs
+  checks: write
+  contents: read
+  pull-requests: write
 
 jobs:
   redeploy:
     if: ${{ github.event.issue.pull_request && contains(github.event.comment.body, '/redeploy-preview') && contains(fromJSON('["OWNER", "MEMBER"]'), github.event.comment.author_association) }}
     runs-on: ubuntu-latest
     steps:
-      # The code is built with the Firebase deployment secret, and anyone can push to the branch of a fork. Previews
-      # are for branches of this repository only, as in deploy-preview.yml, so a fork is refused before anything is
-      # checked out.
       - name: Refuse pull requests from forks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,10 +26,6 @@ jobs:
           fi
       - uses: xt0rted/pull-request-comment-branch@e8b8daa837e8ea7331c0003c9c316a64c6d8b0b1 # v3.0.0
         id: comment-branch
-      # The comment approves the code its author reviewed, but the head SHA above is read after the comment: a commit
-      # pushed in between would be built with the secret unreviewed. GitHub sets `pushed_at` on every push, unlike the
-      # date of a commit, which its author picks. A push to the repository after the comment stops the job, even to
-      # another branch; comment again to rerun it.
       - name: Refuse commits pushed after the comment
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,8 +49,6 @@ jobs:
           ref: ${{ steps.comment-branch.outputs.head_sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup-node
-      # Run dev mode build to generate the `e2eRoute`
-      # @see dev/ag-grid-angular/src/main.ts
       - run: yarn run build --configuration=development
       - uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
         with:
