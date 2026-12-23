@@ -95,7 +95,7 @@
         "jspdf-autotable": "^5.0.9",
         "rxjs": "~7.8.0",
         "write-excel-file": "^4.1.1",
-        "zone.js": "~0.16.3"
+        "zone.js": "~0.16.4"
     },
     "devDependencies": {
         "@angular-devkit/build-angular": "^18.2.21",
