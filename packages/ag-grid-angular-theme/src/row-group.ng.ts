@@ -1222,8 +1222,7 @@ export class KbqAgGridRowGroup implements AfterContentChecked {
 
                 const last = this.lastRebuildInputs;
                 if (
-                    last !== null &&
-                    last.data === data &&
+                    last?.data === data &&
                     last.groupCols === groupCols &&
                     last.collapsedPaths === collapsedPaths &&
                     last.sort === sort
